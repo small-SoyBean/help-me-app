@@ -1,5 +1,10 @@
 ﻿import { Schema } from "firebase/ai";
-import firstAidReference from "./firstAidReference.json";
+import {
+    type BodyPartId,
+    type InjuryType,
+    isValidBodyPart,
+    getProtocolText,
+} from "./firstAidReference.ts";
 
 export type UrgencyLevel = "emergency" | "urgent" | "self_care" | "uncertain";
 
@@ -167,13 +172,14 @@ function findLocalReference(bodyPart?: string, injuryType?: string): string | nu
         return null;
     }
 
-    const targetKey = `${bodyPart.trim()}, ${injuryType.trim()}`.toLowerCase();
-    for (const [key, value] of Object.entries(firstAidReference)) {
-        if (key.toLowerCase() === targetKey) {
-            return value;
-        }
+    const normalizedPart = bodyPart.trim().toLowerCase().replace(/\s+/g, "_");
+    const normalizedInjury = injuryType.trim().toLowerCase().replace(/\s+/g, "_") as InjuryType;
+
+    if (!isValidBodyPart(normalizedPart)) {
+        return null;
     }
-    return null;
+
+    return getProtocolText(normalizedPart as BodyPartId, normalizedInjury);
 }
 
 /**
