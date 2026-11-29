@@ -62,13 +62,13 @@ export function GodotViewer({ onSelectPart } : GodotViewerProps) {
     //};
 
     return (
-        <div className="flex flex-col gap-4">
+        <div className="w-full bg-white flex justify-center items-center overflow-hidden">
             <iframe
                 ref={iframeRef}
                 src="/godot/help_me.html"
                 title="Godot Interactive View"
                 onLoad={handleIframeLoad}
-                className="w-full h-125 border-0"
+                className="w-full h-100 border-0 block brightness-110 contrast-125"
             />
         </div>
     );

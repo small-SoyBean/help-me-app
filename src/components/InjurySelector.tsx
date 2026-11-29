@@ -2,6 +2,7 @@ import {
     type BodyPartId,
     type InjuryType,
     INJURY_LABELS,
+    getBodyPartLabel,
 } from "../lib/firstAidReference";
 
 interface Props {
@@ -19,33 +20,38 @@ export default function InjurySelector({
                                        }: Props) {
     if (!selectedPart) {
         return (
-            <div className="p-6 bg-blue-700 rounded-lg border border-blue-950">
-                <p className="text-white">
-                    Click a body part on the model to select an injury type.
-                </p>
-            </div>
+            <p className="text-sm font-medium text-slate-400 text-center py-4">
+                Tap a body part on the model above to select an injury type
+            </p>
         );
     }
 
     return (
-        <div className="p-6 bg-blue-700 rounded-lg border border-blue-950">
-            <h2 className="text-xl font-bold mb-1 text-white">Select Injury Type</h2>
-            <p className="text-sm text-blue-200 mb-4 capitalize">
-                Area: {selectedPart.replace("_", " ")}
-            </p>
+        <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+                <h2 className="text-base font-bold text-slate-800">Select Injury Type</h2>
+                <span className="text-xs font-semibold px-3 py-1 rounded-full bg-red-500 text-white">
+                    {getBodyPartLabel(selectedPart)}
+                </span>
+            </div>
 
-            <div className="flex flex-wrap gap-2">
-                {availableInjuries.map((injury) => (
-                    <button
-                        key={injury}
-                        onClick={() => onSelect(injury)}
-                        className={`px-4 py-2 rounded-lg border border-blue-950 text-white cursor-pointer ${
-                            selectedInjury === injury ? "bg-blue-500 font-bold" : "bg-blue-600 hover:bg-blue-500/80"
-                        }`}
-                    >
-                        {INJURY_LABELS[injury]}
-                    </button>
-                ))}
+            <div className="grid grid-cols-2 gap-2.5">
+                {availableInjuries.map((injury) => {
+                    const isSelected = selectedInjury === injury;
+                    return (
+                        <button
+                            key={injury}
+                            onClick={() => onSelect(injury)}
+                            className={`px-3.5 py-3 rounded-2xl text-sm font-medium text-center transition cursor-pointer ${
+                                isSelected
+                                    ? "bg-red-500 text-white"
+                                    : "bg-slate-100 text-slate-700 hover:bg-slate-200/70"
+                            }`}
+                        >
+                            {INJURY_LABELS[injury]}
+                        </button>
+                    );
+                })}
             </div>
         </div>
     );
