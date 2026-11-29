@@ -1,10 +1,25 @@
 export type BodyPartId =
     | "head"
+    | "neck"
     | "torso"
     | "left_arm"
     | "right_arm"
     | "left_leg"
-    | "right_leg";
+    | "right_leg"
+    | "left_upperarm"
+    | "left_forearm"
+    | "left_hand"
+    | "right_upperarm"
+    | "right_forearm"
+    | "right_hand"
+    | "left_quad"
+    | "left_knee"
+    | "left_shin"
+    | "left_foot"
+    | "right_quad"
+    | "right_knee"
+    | "right_shin"
+    | "right_foot";
 
 export type InjuryType =
     | "concussion"

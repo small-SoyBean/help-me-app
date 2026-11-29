@@ -1,37 +1,45 @@
 extends Control
-@onready var body_map: Control = $body_map
-const NORMAL_COLOR := Color(1.0, 1.0, 1.0, 1.0) #normal black silhouette
-const HOVER_COLOR := Color(1.0, 1.0, 1.0, 0.6) #white silhouette for hovering
+
+@onready var body_map: BodyMap = $body_map
 
 func _ready() -> void:
-	for child in body_map.find_children("*","TextureButton", true, false):
+	for child in body_map.find_children("*", "TextureButton", true, false):
 		if child is TextureButton:
 			_setup_body_part(child)
-			child.self_modulate = NORMAL_COLOR
+			child.self_modulate = Color(1.0, 1.0, 1.0, 1.0)
 			child.pressed.connect(_on_body_part_pressed.bind(child))
 			child.mouse_entered.connect(_on_part_hovered.bind(child, true))
-			child.mouse_exited.connect(_on_part_hovered.bind(child,false))
+			child.mouse_exited.connect(_on_part_hovered.bind(child, false))
 	connect_to_react()
-	
-#makes a click mask that aligns to the pixels of the body part	
-func _setup_body_part(button : TextureButton) -> void:
+
+func _setup_body_part(button: TextureButton) -> void:
 	if button.texture_normal:
-		var image := button.texture_normal.get_image()
-		var bitmap := BitMap.new()
-		bitmap.create_from_image_alpha(image)
-		button.texture_click_mask = bitmap	
-		
-		body_map.register_part_center(button,image)
-#for tha hover color!!!!
+		var raw_img := button.texture_normal.get_image()
+		var btn_size := Vector2i(button.size)
+		if btn_size.x > 0 and btn_size.y > 0:
+			var scale_ratio := minf(float(btn_size.x) / raw_img.get_width(), float(btn_size.y) / raw_img.get_height())
+			var drawn_w := int(round(raw_img.get_width() * scale_ratio))
+			var drawn_h := int(round(raw_img.get_height() * scale_ratio))
+			raw_img.resize(drawn_w, drawn_h, Image.INTERPOLATE_NEAREST)
+			
+			var aligned_img := Image.create(btn_size.x, btn_size.y, false, raw_img.get_format())
+			var offset := Vector2i((btn_size.x - drawn_w) / 2, (btn_size.y - drawn_h) / 2)
+			aligned_img.blit_rect(raw_img, Rect2i(0, 0, drawn_w, drawn_h), offset)
+			
+			var bitmap := BitMap.new()
+			bitmap.create_from_image_alpha(aligned_img)
+			button.texture_click_mask = bitmap
+			body_map.register_part_center(button, aligned_img)
+
 func _on_part_hovered(button: TextureButton, is_hovered: bool) -> void:
-	var target_color_hover := HOVER_COLOR if is_hovered else NORMAL_COLOR
-	var tween_hover := create_tween()
-	tween_hover.tween_property(button, "self_modulate", target_color_hover, .15)
-	
+	var base_alpha: float = button.get_meta("locked_alpha", 1.0)
+	var target_alpha := maxf(base_alpha - 0.25, 0.25) if is_hovered else base_alpha
+	button.self_modulate.a = target_alpha
+
 func _on_body_part_pressed(button: TextureButton) -> void:
 	body_map.toggle_focus(button)
 	print("clicked; ", button.name)
-	$Label.text = "clicked: " + button.name #for reactbridge
+	$Label.text = "clicked: " + button.name
 
 func connect_to_react() -> void:
 	ReactBridge.message_received.connect(receive_msg)
