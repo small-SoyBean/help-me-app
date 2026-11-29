@@ -1,120 +1,333 @@
 export type BodyPartId =
-    | "head"
-    | "neck"
+    | "head_solo"
+    | "neck2"
     | "torso"
-    | "left_arm"
-    | "right_arm"
-    | "left_leg"
-    | "right_leg"
-    | "left_upperarm"
-    | "left_forearm"
-    | "left_hand"
     | "right_upperarm"
     | "right_forearm"
     | "right_hand"
-    | "left_quad"
-    | "left_knee"
-    | "left_shin"
-    | "left_foot"
+    | "left_upperarm"
+    | "left_forearm"
+    | "left_hand"
     | "right_quad"
     | "right_knee"
     | "right_shin"
-    | "right_foot";
+    | "right_foot"
+    | "left_quad"
+    | "left_knee"
+    | "left_shin"
+    | "left_foot";
 
 export type InjuryType =
-    | "concussion"
-    | "scalp_laceration"
-    | "nosebleed"
-    | "eye_injury"
-    | "chest_pain"
-    | "rib_fracture"
-    | "impalement_puncture"
-    | "abdominal_pain"
-    | "severe_bleeding"
+    | "bleeding"
     | "burn"
     | "fracture"
-    | "sprain";
+    | "sprain_strain"
+    | "concussion_head_trauma"
+    | "chest_abdominal_trauma"
+    | "airway_spinal_concern";
+
+export interface FirstAidProtocol {
+  title: string;
+  urgency: "critical" | "urgent" | "moderate";
+  call911Criteria: string[];
+  immediateSteps: string[];
+  doNot: string[];
+}
+
+export interface BodyPartEntry {
+  id: BodyPartId;
+  label: string;
+  region: "head_neck" | "torso" | "upper_limb" | "lower_limb";
+  injuries: InjuryType[];
+}
 
 export const INJURY_LABELS: Record<InjuryType, string> = {
-  concussion: "Concussion / Head Impact",
-  scalp_laceration: "Scalp Cut / Bleeding",
-  nosebleed: "Nosebleed",
-  eye_injury: "Eye Injury / Chemical Splash",
-  chest_pain: "Chest Pain / Tightness",
-  rib_fracture: "Bruised or Broken Ribs",
-  impalement_puncture: "Puncture / Impaled Object",
-  abdominal_pain: "Severe Abdominal Pain",
-  severe_bleeding: "Severe Bleeding",
+  bleeding: "Severe Bleeding",
   burn: "Thermal Burn",
   fracture: "Suspected Fracture",
-  sprain: "Sprain / Strain",
+  sprain_strain: "Sprain / Strain",
+  concussion_head_trauma: "Head Impact / Concussion",
+  chest_abdominal_trauma: "Blunt Chest / Torso Trauma",
+  airway_spinal_concern: "Neck / Spinal Trauma",
 };
 
-const ARM_PROTOCOLS: Partial<Record<InjuryType, string>> = {
-  severe_bleeding:
-      "Put on protective gloves if available. Apply firm, direct pressure directly over the wound using sterile gauze or a clean cloth. If blood soaks through, add more gauze on top without removing the original dressing and continue firm pressure. If bleeding is life-threatening and does not stop with direct pressure, apply a commercial tourniquet 2 to 3 inches above the wound (never over a joint) and tighten until bleeding stops. Call emergency services immediately.",
-  burn:
-      "Remove the person from the heat source and remove restrictive jewelry or clothing near the burn unless stuck to the skin. Cool the burn immediately with cool (not cold or icy) running water for 10 to 20 minutes. Cover loosely with a sterile, non-stick bandage or clean dry cloth. Do not apply ice, butter, ointments, or break blisters. Seek medical attention for deep burns, burns covering a large area, or burns encircling the arm or hand.",
-  fracture:
-      "Immobilize the injured arm in the position found using a rigid splint or padded sling and swathe—do not attempt to straighten or realign the bone. Check circulation, sensation, and movement (CSM) in the fingers before and after splinting by checking skin warmth, capillary refill, and finger movement. Apply a wrapped cold pack to reduce swelling and seek urgent medical care.",
-  sprain:
-      "Rest the injured joint and avoid movements that cause pain. Apply a cold pack wrapped in a thin towel for 15 to 20 minutes every 2 to 3 hours during the first 24 to 48 hours. Wrap the joint snugly—but not tightly enough to cut off circulation—with an elastic compression bandage, and elevate the arm above heart level when possible.",
-};
+const UPPER_ARM_INJURIES: InjuryType[] = ["bleeding", "burn", "fracture", "sprain_strain"];
+const FOREARM_INJURIES: InjuryType[] = ["bleeding", "burn", "fracture", "sprain_strain"];
+const HAND_INJURIES: InjuryType[] = ["bleeding", "burn", "fracture", "sprain_strain"];
+const QUAD_INJURIES: InjuryType[] = ["bleeding", "burn", "fracture", "sprain_strain"];
+const KNEE_INJURIES: InjuryType[] = ["bleeding", "burn", "fracture", "sprain_strain"];
+const SHIN_INJURIES: InjuryType[] = ["bleeding", "burn", "fracture", "sprain_strain"];
+const FOOT_INJURIES: InjuryType[] = ["bleeding", "burn", "fracture", "sprain_strain"];
 
-const LEG_PROTOCOLS: Partial<Record<InjuryType, string>> = {
-  severe_bleeding:
-      "Apply firm, direct pressure to the wound with sterile gauze or a clean cloth. Maintain continuous pressure and stack additional dressings on top if blood soaks through. For life-threatening arterial bleeding on a leg that cannot be controlled with direct pressure, apply a commercial tourniquet 2 to 3 inches above the wound (avoiding the knee joint), tighten until bleeding stops, note the exact time applied, and call emergency services immediately.",
-  fracture:
-      "Keep the person still and support the injured leg above and below the fracture site. Immobilize the leg in the position found using a padded rigid splint—or splint the injured leg to the uninjured leg if equipment is limited—without trying to straighten deformed bones. Check pulse, skin warmth, and toe movement/sensation before and after splinting. Keep the person warm to prevent shock and get emergency medical transport.",
-  sprain:
-      "Follow R.I.C.E. principles: Rest the leg and avoid bearing weight on the injured ankle or knee. Ice the area using a wrapped cold pack for 15 to 20 minutes at a time. Compress the joint lightly with an elastic bandage (loosen immediately if toes become numb, tingling, or cold). Elevate the leg above the level of the heart to minimize swelling.",
-  burn:
-      "Cool the burned area with cool running water for at least 10 to 20 minutes. Carefully remove shoes, socks, or tight clothing near the injury before swelling begins, unless fabric is adhered to the burn. Cover loosely with a sterile non-stick dressing. Do not apply ice, creams, or home remedies, and do not pop blisters.",
-};
-
-export const FIRST_AID_REFERENCE: Record<
-    BodyPartId,
-    Partial<Record<InjuryType, string>>
-> = {
-  head: {
-    concussion:
-        "Have the person stop all physical activity immediately and sit or lie down in a safe area. Monitor closely for red-flag emergency symptoms including worsening headache, repeated vomiting, slurred speech, confusion, unequal pupils, weakness/numbness, or loss of consciousness—call emergency services immediately if any appear. Do not give pain relievers like ibuprofen or aspirin initially, and do not leave the person alone for the first 24 hours.",
-    scalp_laceration:
-        "Because scalp wounds bleed heavily, apply gentle but firm direct pressure with a thick, sterile dressing or clean cloth. If you suspect an underlying skull fracture (visible depression, fluid or blood draining from the ears or nose, or bruising behind the ears/around the eyes), do NOT press hard directly over the bone—apply gentle pressure around the edges of the wound and stabilize the head and neck while waiting for emergency medical care.",
-    nosebleed:
-        "Have the person sit upright and lean slightly forward—never tilt the head back, as blood can run down the throat and cause choking or vomiting. Pinch the soft part of the nostrils firmly shut just below the bony bridge for 10 to 15 continuous minutes while breathing through the mouth. Apply a cold compress across the bridge of the nose. Seek medical care if bleeding lasts longer than 20 minutes or follows a high-impact head injury.",
-    eye_injury:
-        "Do not rub, press on, or attempt to remove an object embedded in the eye. If a chemical splashed into the eye, flush immediately with clean, lukewarm water for at least 15 to 20 minutes, holding the eyelid open and letting water run away from the unaffected eye. For a physical blow or embedded object, cover both eyes loosely (a rigid paper cup taped over an impaled object avoids pressure on the globe) to prevent sympathetic eye movement, and seek emergency care.",
+export const BODY_PART_REFERENCE: Record<BodyPartId, BodyPartEntry> = {
+  head_solo: {
+    id: "head_solo",
+    label: "Head",
+    region: "head_neck",
+    injuries: ["concussion_head_trauma", "bleeding", "burn", "fracture"],
   },
-
+  neck2: {
+    id: "neck2",
+    label: "Neck",
+    region: "head_neck",
+    injuries: ["airway_spinal_concern", "bleeding", "burn", "sprain_strain"],
+  },
   torso: {
-    chest_pain:
-        "Have the person stop all activity immediately and rest in a comfortable, semi-upright seated position to ease breathing. Call emergency services immediately. Loosen any tight clothing. If the person is alert, has no aspirin allergy, and has not been advised against it by a doctor, have them chew one adult 325 mg aspirin (or two to four 81 mg low-dose aspirins). Be prepared to begin CPR if the person becomes unresponsive and stops breathing normally.",
-    rib_fracture:
-        "Keep the person in a comfortable upright or slightly leaning position that makes breathing easiest. Encourage slow, deep breaths every few minutes to prevent lung complications, holding a pillow or folded jacket gently against the injured side when coughing. Do NOT wrap or tape tightly around the chest, as restricting chest expansion increases the risk of pneumonia. Seek prompt medical evaluation, especially if breathing becomes painful or short.",
-    impalement_puncture:
-        "Do NOT remove any impaled object—removing it can trigger catastrophic internal bleeding. Stabilize the object in place using bulky dressings packed around its base. If there is an open sucking chest wound without an impaled object, cover it with a vented chest seal or non-porous plastic taped on three sides so air can escape during exhalation without entering during inhalation. Call emergency services immediately and treat for shock.",
-    abdominal_pain:
-        "Have the person lie down in a comfortable position, often with knees slightly bent to relax the abdominal muscles. Do not give food, water, or pain medications, which can mask worsening symptoms or complicate emergency surgery. Watch for warning signs such as a rigid or board-like abdomen, severe tenderness, fever, persistent vomiting, or blood in stool/vomit, and arrange urgent medical evacuation.",
+    id: "torso",
+    label: "Torso",
+    region: "torso",
+    injuries: ["chest_abdominal_trauma", "bleeding", "burn", "fracture"],
   },
 
-  left_arm: ARM_PROTOCOLS,
-  right_arm: ARM_PROTOCOLS,
-  left_leg: LEG_PROTOCOLS,
-  right_leg: LEG_PROTOCOLS,
+  // Right Arm
+  right_upperarm: {
+    id: "right_upperarm",
+    label: "Right Upper Arm",
+    region: "upper_limb",
+    injuries: UPPER_ARM_INJURIES,
+  },
+  right_forearm: {
+    id: "right_forearm",
+    label: "Right Forearm",
+    region: "upper_limb",
+    injuries: FOREARM_INJURIES,
+  },
+  right_hand: {
+    id: "right_hand",
+    label: "Right Hand",
+    region: "upper_limb",
+    injuries: HAND_INJURIES,
+  },
+
+  // Left Arm
+  left_upperarm: {
+    id: "left_upperarm",
+    label: "Left Upper Arm",
+    region: "upper_limb",
+    injuries: UPPER_ARM_INJURIES,
+  },
+  left_forearm: {
+    id: "left_forearm",
+    label: "Left Forearm",
+    region: "upper_limb",
+    injuries: FOREARM_INJURIES,
+  },
+  left_hand: {
+    id: "left_hand",
+    label: "Left Hand",
+    region: "upper_limb",
+    injuries: HAND_INJURIES,
+  },
+
+  // Right Leg
+  right_quad: {
+    id: "right_quad",
+    label: "Right Thigh / Quad",
+    region: "lower_limb",
+    injuries: QUAD_INJURIES,
+  },
+  right_knee: {
+    id: "right_knee",
+    label: "Right Knee",
+    region: "lower_limb",
+    injuries: KNEE_INJURIES,
+  },
+  right_shin: {
+    id: "right_shin",
+    label: "Right Shin",
+    region: "lower_limb",
+    injuries: SHIN_INJURIES,
+  },
+  right_foot: {
+    id: "right_foot",
+    label: "Right Foot",
+    region: "lower_limb",
+    injuries: FOOT_INJURIES,
+  },
+
+  // Left Leg
+  left_quad: {
+    id: "left_quad",
+    label: "Left Thigh / Quad",
+    region: "lower_limb",
+    injuries: QUAD_INJURIES,
+  },
+  left_knee: {
+    id: "left_knee",
+    label: "Left Knee",
+    region: "lower_limb",
+    injuries: KNEE_INJURIES,
+  },
+  left_shin: {
+    id: "left_shin",
+    label: "Left Shin",
+    region: "lower_limb",
+    injuries: SHIN_INJURIES,
+  },
+  left_foot: {
+    id: "left_foot",
+    label: "Left Foot",
+    region: "lower_limb",
+    injuries: FOOT_INJURIES,
+  },
 };
 
-export function isValidBodyPart(part: string): part is BodyPartId {
-  return part in FIRST_AID_REFERENCE;
+export const FIRST_AID_PROTOCOLS: Record<InjuryType, FirstAidProtocol> = {
+  bleeding: {
+    title: "Severe Bleeding Control",
+    urgency: "critical",
+    call911Criteria: [
+      "Blood is spurting or won't stop after 10 minutes of firm direct pressure",
+      "Deep wound on the neck, torso, upper arm, or thigh",
+      "Signs of shock (pale/clammy skin, dizziness, rapid breathing)",
+    ],
+    immediateSteps: [
+      "Apply firm, continuous direct pressure over the wound with a clean cloth or sterile gauze.",
+      "If blood soaks through, place a second pad directly on top without removing the first.",
+      "For severe limb bleeding that does not stop with direct pressure, apply a commercial tourniquet 2–3 inches above the wound (never over a joint or on the neck/torso).",
+      "Keep the person lying flat and warm while awaiting emergency services.",
+    ],
+    doNot: [
+      "Do not remove embedded objects—pack gauze around them instead.",
+      "Do not peek under the dressing during the first 10 minutes of pressure.",
+    ],
+  },
+  burn: {
+    title: "Thermal Burn Care",
+    urgency: "urgent",
+    call911Criteria: [
+      "Burn covers a large area or involves the face, neck, hands, feet, or major joints",
+      "Skin looks charred, white, leathery, or painless (full-thickness burn)",
+      "Smoke inhalation or difficulty breathing",
+    ],
+    immediateSteps: [
+      "Cool the burn immediately under cool (not ice-cold) running water for 10–20 minutes.",
+      "Gently remove rings, watches, bracelets, or tight clothing near the area before swelling starts.",
+      "Cover loosely with sterile non-stick gauze or clean plastic wrap.",
+    ],
+    doNot: [
+      "Do not apply ice, butter, ointments, or toothpaste.",
+      "Do not pop blisters or peel away stuck clothing.",
+    ],
+  },
+  fracture: {
+    title: "Suspected Fracture Stabilization",
+    urgency: "urgent",
+    call911Criteria: [
+      "Bone is protruding through the skin or limb looks visibly deformed",
+      "Numbness, tingling, or pale/cool skin below the injury (fingers or toes)",
+      "Suspected skull, rib, hip, or femur (thigh) fracture",
+    ],
+    immediateSteps: [
+      "Keep the injured part completely still in the position found.",
+      "Immobilize the joints above and below the fracture using a padded splint or sling if help is delayed.",
+      "Apply a wrapped ice pack for 15–20 minutes to reduce swelling.",
+    ],
+    doNot: [
+      "Do not attempt to realign or push a deformed bone back into place.",
+      "Do not allow weight-bearing on an injured knee, shin, or foot.",
+    ],
+  },
+  sprain_strain: {
+    title: "Joint Sprain & Muscle Strain Care",
+    urgency: "moderate",
+    call911Criteria: [
+      "Inability to bear any weight or move the joint at all",
+      "Severe immediate swelling, popping sound, or loss of sensation below the joint",
+    ],
+    immediateSteps: [
+      "Rest the limb and stop any activity causing pain.",
+      "Apply a cold pack wrapped in a cloth for 15–20 minutes every 2–3 hours.",
+      "Wrap gently with an elastic bandage for light compression (check fingers/toes for warmth and normal color).",
+      "Elevate the limb above heart level when resting.",
+    ],
+    doNot: [
+      "Do not apply heat during the first 48 hours.",
+      "Do not wrap compression bandages tightly enough to cause numbness or tingling.",
+    ],
+  },
+  concussion_head_trauma: {
+    title: "Head Impact & Concussion Assessment",
+    urgency: "critical",
+    call911Criteria: [
+      "Loss of consciousness, even briefly",
+      "Repeated vomiting, worsening headache, slurred speech, or unequal pupils",
+      "Clear fluid or blood draining from the nose or ears",
+    ],
+    immediateSteps: [
+      "Have the person sit or lie down quietly with head and shoulders slightly elevated.",
+      "Monitor alertness, speech, and balance continuously.",
+      "If there is scalp bleeding, apply gentle direct pressure without pressing hard on a suspected skull fracture.",
+    ],
+    doNot: [
+      "Do not give aspirin or ibuprofen immediately after head trauma.",
+      "Do not leave the person alone or let them return to physical activity.",
+    ],
+  },
+  chest_abdominal_trauma: {
+    title: "Blunt Chest & Torso Trauma",
+    urgency: "critical",
+    call911Criteria: [
+      "Shortness of breath, chest pain, or coughing up blood",
+      "Rigid, tender, or swelling abdomen",
+      "Signs of internal bleeding or shock",
+    ],
+    immediateSteps: [
+      "Call 911 immediately for significant torso impact or breathing difficulty.",
+      "Place the person in a comfortable semi-seated position if breathing is easier upright, or flat if dizzy.",
+      "Loosen tight clothing around the chest and waist.",
+    ],
+    doNot: [
+      "Do not wrap tight bandages around the ribs.",
+      "Do not give food or drink in case emergency surgery is needed.",
+    ],
+  },
+  airway_spinal_concern: {
+    title: "Neck & Spinal Stabilization",
+    urgency: "critical",
+    call911Criteria: [
+      "Any neck pain following a fall, collision, or high-impact trauma",
+      "Numbness, tingling, or weakness in the arms, hands, legs, or feet",
+      "Difficulty breathing or swallowing",
+    ],
+    immediateSteps: [
+      "Call 911 immediately and instruct the person not to move their head or neck.",
+      "Hold the head and neck steady in the exact neutral position found using both hands.",
+      "Monitor airway and breathing continuously until paramedics arrive.",
+    ],
+    doNot: [
+      "Do not twist, tilt, or lift the head or neck unless the airway is blocked.",
+      "Do not remove a helmet unless airway management requires it.",
+    ],
+  },
+};
+
+export function isValidBodyPart(value: string): value is BodyPartId {
+  return value in BODY_PART_REFERENCE;
+}
+
+export function getBodyPartLabel(part: BodyPartId): string {
+  return BODY_PART_REFERENCE[part].label;
 }
 
 export function getInjuriesForBodyPart(part: BodyPartId): InjuryType[] {
-  return Object.keys(FIRST_AID_REFERENCE[part]) as InjuryType[];
+  return BODY_PART_REFERENCE[part].injuries;
 }
 
-export function getProtocolText(
-    part: BodyPartId,
-    injury: InjuryType
-): string | null {
-  return FIRST_AID_REFERENCE[part]?.[injury] ?? null;
+export function getFirstAidProtocol(injury: InjuryType): FirstAidProtocol {
+  return FIRST_AID_PROTOCOLS[injury];
+}
+
+export function getProtocolText(part: BodyPartId, injury: InjuryType): string {
+  const partLabel = getBodyPartLabel(part);
+  const injuryLabel = INJURY_LABELS[injury];
+  const protocol = FIRST_AID_PROTOCOLS[injury];
+
+  return [
+    `Condition: ${injuryLabel} (${partLabel})`,
+    `Urgency: ${protocol.urgency.toUpperCase()}`,
+    `Call 911 Criteria:\n- ${protocol.call911Criteria.join("\n- ")}`,
+    `Immediate Steps:\n${protocol.immediateSteps.map((s, i) => `${i + 1}. ${s}`).join("\n")}`,
+    `Do Not:\n- ${protocol.doNot.join("\n- ")}`,
+  ].join("\n\n");
 }

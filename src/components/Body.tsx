@@ -57,10 +57,17 @@ export default function Body() {
     };
 
     return (
-        <div className="flex flex-row w-full h-full justify-center items-center gap-6 p-6 bg-gray-200">
-            <GodotViewer onSelectPart={handlePartSelected} />
+        <div className="flex flex-col w-full h-full overflow-y-auto px-5 py-4 gap-5 bg-white">
+            {/* Top Section: Interactive Body Map */}
+            <div className="w-full max-w-md mx-auto flex flex-col items-center">
+      <span className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-1">
+        Interactive Body Map
+      </span>
+                <GodotViewer onSelectPart={handlePartSelected} />
+            </div>
 
-            <div className="flex flex-col gap-4 max-w-xl">
+            {/* Subtle Divider + Bottom Controls */}
+            <div className="w-full max-w-md mx-auto pt-4 border-t border-slate-100 flex flex-col gap-4 pb-6">
                 <InjurySelector
                     selectedPart={selectedPart}
                     availableInjuries={availableInjuries}
@@ -68,12 +75,16 @@ export default function Body() {
                     onSelect={handleSelectInjury}
                 />
 
-                {isLoading && <p className="text-gray-700">Sending to LLM...</p>}
+                {isLoading && (
+                    <p className="text-sm text-slate-500 animate-pulse">
+                        Generating first-aid steps...
+                    </p>
+                )}
 
                 {llmOutput && (
-                    <pre className="p-4 bg-white rounded-lg border border-gray-300 text-xs overflow-auto max-h-96 whitespace-pre-wrap">
-            {JSON.stringify(llmOutput, null, 2)}
-          </pre>
+                    <pre className="p-3 bg-slate-50 rounded-xl text-xs overflow-auto max-h-96 whitespace-pre-wrap">
+          {JSON.stringify(llmOutput, null, 2)}
+        </pre>
                 )}
             </div>
         </div>

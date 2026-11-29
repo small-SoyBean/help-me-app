@@ -2,7 +2,9 @@
 import {
     type BodyPartId,
     type InjuryType,
+    INJURY_LABELS,
     isValidBodyPart,
+    getBodyPartLabel,
     getProtocolText,
 } from "./firstAidReference.ts";
 
@@ -172,7 +174,11 @@ function findLocalReference(bodyPart?: string, injuryType?: string): string | nu
         return null;
     }
 
-    const normalizedPart = bodyPart.trim().toLowerCase().replace(/\s+/g, "_");
+    const normalizedPart = bodyPart
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, "_")
+        .replace(/_crop$/, "");
     const normalizedInjury = injuryType.trim().toLowerCase().replace(/\s+/g, "_") as InjuryType;
 
     if (!isValidBodyPart(normalizedPart)) {
@@ -221,8 +227,17 @@ export function generatePatientProfileBlock(): string {
  * once `systemInstruction` and `responseSchema` are configured in `firebase.ts`.
  */
 export function generateTriageUserPrompt(input: TriagePromptInput = {}): string {
-    const bodyPart = input.bodyPart?.trim() || "Not specified";
-    const injuryType = input.injuryType?.trim() || "Not specified";
+    const rawPart = input.bodyPart?.trim() || "";
+    const normalizedPart = rawPart.toLowerCase().replace(/\s+/g, "_").replace(/_crop$/, "");
+    const bodyPart = isValidBodyPart(normalizedPart)
+        ? getBodyPartLabel(normalizedPart)
+        : rawPart || "Not specified";
+
+    const rawInjury = input.injuryType?.trim() || "";
+    const normalizedInjury = rawInjury.toLowerCase().replace(/\s+/g, "_") as InjuryType;
+    const injuryType =
+        normalizedInjury in INJURY_LABELS ? INJURY_LABELS[normalizedInjury] : rawInjury || "Not specified";
+
     const userDescription = input.userDescription?.trim() || "No additional details provided";
     const localReference = findLocalReference(input.bodyPart, input.injuryType);
 
