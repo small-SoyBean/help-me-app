@@ -7,6 +7,9 @@ extends Control
 
 const EXPANDED_SHADE: float = 0.72
 const SELECTED_SHADE: float = 1.0
+const DEFAULT_TINT := Color(0.0, 0.0, 0.0, 1.0)
+const SELECTED_TINT := Color("#2563eb")
+
 
 var _default_pos: Vector2
 var _default_scale: Vector2
@@ -36,9 +39,12 @@ func toggle_focus(button: TextureButton) -> void:
 		reset_zoom()
 	else:
 		focus_on_part(button)
+	
 
 func focus_on_part(button: TextureButton) -> void:
 	_collapse_subparts()
+	if _focused_part != null:
+		_set_part_tint(_focused_part, DEFAULT_TINT)
 	_focused_part = button
 	
 	var normalized_center: Vector2 = _part_centers.get(button, Vector2(0.5, 0.5))
@@ -57,6 +63,11 @@ func focus_on_part(button: TextureButton) -> void:
 	var target_pos := target_screen_point - (limb_local_pos * target_scale)
 	_animate_to(target_pos, target_scale)
 	
+	var subparts:= button.find_children("*", "TextureButton", false, false)
+	if subparts.is_empty():
+		_set_part_tint(button, SELECTED_TINT)
+	else:
+		_expand_subparts(button)
 	_expand_subparts(button)
 
 func _expand_subparts(parent_limb: TextureButton) -> void:
@@ -74,15 +85,20 @@ func _expand_subparts(parent_limb: TextureButton) -> void:
 			part.visible = true
 			part.mouse_filter = Control.MOUSE_FILTER_STOP
 			part.self_modulate = Color(1.0, 1.0, 1.0, EXPANDED_SHADE)
-
+func _set_part_tint(part:TextureButton, color:Color) -> void:
+	if part.material is ShaderMaterial:
+		part.material.set_shader_parameter("tint_color", color)
+		
 func _highlight_selected_subpart(selected: TextureButton) -> void:
 	if _active_parent_limb == null:
 		return
 	for part in _active_parent_limb.find_children("*", "TextureButton", false, false):
 		if part is TextureButton:
-			var target_alpha := SELECTED_SHADE if part == selected else EXPANDED_SHADE
+			var is_selected := (part == selected)
+			var target_alpha := SELECTED_SHADE if is_selected else EXPANDED_SHADE
 			part.set_meta("locked_alpha", target_alpha)
 			part.self_modulate.a = target_alpha
+			_set_part_tint(part, SELECTED_TINT if is_selected else DEFAULT_TINT)
 
 func _collapse_subparts() -> void:
 	if _active_parent_limb == null:
@@ -92,6 +108,7 @@ func _collapse_subparts() -> void:
 		if part is TextureButton:
 			part.visible = false
 			part.remove_meta("locked_alpha")
+			_set_part_tint(part, DEFAULT_TINT)
 	
 	_active_parent_limb.mouse_filter = Control.MOUSE_FILTER_STOP
 	_active_parent_limb.self_modulate.a = 1.0
@@ -99,7 +116,9 @@ func _collapse_subparts() -> void:
 
 func reset_zoom() -> void:
 	_collapse_subparts()
-	_focused_part = null
+	if _focused_part != null:
+		_set_part_tint(_focused_part, DEFAULT_TINT)
+		_focused_part = null
 	_animate_to(_default_pos, _default_scale)
 
 func _animate_to(target_pos: Vector2, target_scale: Vector2) -> void:

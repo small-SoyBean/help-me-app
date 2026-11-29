@@ -1,6 +1,15 @@
 extends Control
 
 @onready var body_map: BodyMap = $body_map
+const TINT_SHADER_CODE := """
+shader_type canvas_item;
+uniform vec4 tint_color: source_color = vec4(0.0, 0.0, 0.0, 1.0);
+
+void fragment(){
+	vec4 tex = texture(TEXTURE, UV);
+	COLOR = vec4(tint_color.rgb, tex.a * COLOR.a);
+}
+"""
 
 func _ready() -> void:
 	for child in body_map.find_children("*", "TextureButton", true, false):
@@ -14,6 +23,12 @@ func _ready() -> void:
 
 func _setup_body_part(button: TextureButton) -> void:
 	if button.texture_normal:
+		var mat := ShaderMaterial.new()
+		var shader := Shader.new()
+		shader.code = TINT_SHADER_CODE
+		mat.shader = shader
+		mat.set_shader_parameter("tint_color", Color(0.0, 0.0, 0.0, 1.0))
+		button.material = mat
 		var raw_img := button.texture_normal.get_image()
 		var btn_size := Vector2i(button.size)
 		if btn_size.x > 0 and btn_size.y > 0:
@@ -21,6 +36,7 @@ func _setup_body_part(button: TextureButton) -> void:
 			var drawn_w := int(round(raw_img.get_width() * scale_ratio))
 			var drawn_h := int(round(raw_img.get_height() * scale_ratio))
 			raw_img.resize(drawn_w, drawn_h, Image.INTERPOLATE_NEAREST)
+			
 			
 			var aligned_img := Image.create(btn_size.x, btn_size.y, false, raw_img.get_format())
 			var offset := Vector2i((btn_size.x - drawn_w) / 2, (btn_size.y - drawn_h) / 2)
@@ -38,8 +54,8 @@ func _on_part_hovered(button: TextureButton, is_hovered: bool) -> void:
 
 func _on_body_part_pressed(button: TextureButton) -> void:
 	body_map.toggle_focus(button)
-	print("clicked; ", button.name)
-	$Label.text = "clicked: " + button.name
+	print("Clicked: ", button.name)
+	$Label.text = "Clicked: " + button.name
 
 func connect_to_react() -> void:
 	ReactBridge.message_received.connect(receive_msg)

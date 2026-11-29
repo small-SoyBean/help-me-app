@@ -24,6 +24,7 @@
 [ext_resource type="Texture2D" uid="uid://cvddsxmra3b66" path="res://silhouette_0008_right_knee.png" id="13_yq6so"]
 [ext_resource type="Texture2D" uid="uid://cl18mdpn243p3" path="res://silhouette_0009_right_shin.png" id="14_fv21b"]
 [ext_resource type="Texture2D" uid="uid://dp5tpkh6fschl" path="res://silhouette_0010_right_foot.png" id="15_tel4y"]
+[ext_resource type="FontFile" uid="uid://crq0e38f6vrlc" path="res://segoeui.ttf" id="25_og1vs"]
 
 [node name="Main" type="Control" unique_id=2054655475]
 layout_mode = 3
@@ -43,17 +44,6 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.8273134, 0.8848549, 0.95448464, 1)
 
-[node name="Label" type="Label" parent="." unique_id=1788597490]
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_bottom = 23.0
-grow_horizontal = 2
-theme_override_colors/font_color = Color(0, 0, 0, 1)
-text = "peekabo."
-horizontal_alignment = 1
-vertical_alignment = 1
-
 [node name="body_map" type="Control" parent="." unique_id=606171947]
 layout_mode = 1
 anchors_preset = 8
@@ -61,16 +51,16 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -162.00002
-offset_top = -240.5
-offset_right = 52.0
-offset_bottom = 94.5
+offset_left = -153.00002
+offset_top = -212.5
+offset_right = 61.0
+offset_bottom = 122.5
 grow_horizontal = 2
 grow_vertical = 2
-scale = Vector2(1.5, 1.5)
+scale = Vector2(1.4, 1.4)
 script = ExtResource("2_tipki")
 
-[node name="head_crop" type="TextureButton" parent="body_map" unique_id=1169138861]
+[node name="Head" type="TextureButton" parent="body_map" unique_id=1169138861]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -82,7 +72,7 @@ texture_normal = ExtResource("3_sugp2")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="head_solo" type="TextureButton" parent="body_map/head_crop" unique_id=711971383]
+[node name="Head" type="TextureButton" parent="body_map/Head" unique_id=711971383]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -94,7 +84,7 @@ texture_normal = ExtResource("4_jbj1t")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="neck2" type="TextureButton" parent="body_map/head_crop" unique_id=1011295999]
+[node name="Neck" type="TextureButton" parent="body_map/Head" unique_id=1011295999]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -106,18 +96,20 @@ texture_normal = ExtResource("4_jkv2x")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="left_leg_crop" type="TextureButton" parent="body_map" unique_id=1181842838]
+[node name="Left Leg" type="TextureButton" parent="body_map" unique_id=1181842838]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_top = -0.7142868
+offset_bottom = -0.71429443
 grow_horizontal = 2
 grow_vertical = 2
 texture_normal = ExtResource("3_o6xl0")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="left_quad" type="TextureButton" parent="body_map/left_leg_crop" unique_id=1054010737]
+[node name="Left Quad" type="TextureButton" parent="body_map/Left Leg" unique_id=1054010737]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -129,7 +121,7 @@ texture_normal = ExtResource("7_y6deb")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="left_knee" type="TextureButton" parent="body_map/left_leg_crop" unique_id=2132570714]
+[node name="Left Knee" type="TextureButton" parent="body_map/Left Leg" unique_id=2132570714]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -141,7 +133,7 @@ texture_normal = ExtResource("8_og1vs")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="left_shin" type="TextureButton" parent="body_map/left_leg_crop" unique_id=1496018066]
+[node name="Left Shin" type="TextureButton" parent="body_map/Left Leg" unique_id=1496018066]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -153,7 +145,7 @@ texture_normal = ExtResource("9_2wyq8")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="left_foot" type="TextureButton" parent="body_map/left_leg_crop" unique_id=859588993]
+[node name="Left Foot" type="TextureButton" parent="body_map/Left Leg" unique_id=859588993]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -165,18 +157,20 @@ texture_normal = ExtResource("10_vxglm")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="right_leg_crop" type="TextureButton" parent="body_map" unique_id=465429816]
+[node name="Right Leg" type="TextureButton" parent="body_map" unique_id=465429816]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_top = -0.7142868
+offset_bottom = -0.71429443
 grow_horizontal = 2
 grow_vertical = 2
 texture_normal = ExtResource("4_tipki")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="right_quad" type="TextureButton" parent="body_map/right_leg_crop" unique_id=171385304]
+[node name="Right Quad" type="TextureButton" parent="body_map/Right Leg" unique_id=171385304]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -188,7 +182,7 @@ texture_normal = ExtResource("12_2f3dj")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="right_knee" type="TextureButton" parent="body_map/right_leg_crop" unique_id=1078655303]
+[node name="Right Knee" type="TextureButton" parent="body_map/Right Leg" unique_id=1078655303]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -200,7 +194,7 @@ texture_normal = ExtResource("13_yq6so")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="right_shin" type="TextureButton" parent="body_map/right_leg_crop" unique_id=618569809]
+[node name="Right Shin" type="TextureButton" parent="body_map/Right Leg" unique_id=618569809]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -212,7 +206,7 @@ texture_normal = ExtResource("14_fv21b")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="right_foot" type="TextureButton" parent="body_map/right_leg_crop" unique_id=1220640306]
+[node name="Right Foot" type="TextureButton" parent="body_map/Right Leg" unique_id=1220640306]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -224,7 +218,7 @@ texture_normal = ExtResource("15_tel4y")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="torso" type="TextureButton" parent="body_map" unique_id=504633444]
+[node name="Torso" type="TextureButton" parent="body_map" unique_id=504633444]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -235,18 +229,22 @@ texture_normal = ExtResource("5_85g3d")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="left_arm_crop" type="TextureButton" parent="body_map" unique_id=1783732346]
+[node name="Left Arm" type="TextureButton" parent="body_map" unique_id=1783732346]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = 1.9285712
+offset_top = -0.92928696
+offset_right = 1.9285736
+offset_bottom = -0.9292908
 grow_horizontal = 2
 grow_vertical = 2
 texture_normal = ExtResource("6_choun")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="left_forearm" type="TextureButton" parent="body_map/left_arm_crop" unique_id=742016398]
+[node name="Left Forearm" type="TextureButton" parent="body_map/Left Arm" unique_id=742016398]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -258,7 +256,7 @@ texture_normal = ExtResource("8_ya4ey")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="left_upperarm" type="TextureButton" parent="body_map/left_arm_crop" unique_id=1387126222]
+[node name="Left Shoulder" type="TextureButton" parent="body_map/Left Arm" unique_id=1387126222]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -270,7 +268,7 @@ texture_normal = ExtResource("9_eb6dy")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="left_hand" type="TextureButton" parent="body_map/left_arm_crop" unique_id=1363631694]
+[node name="Left Hand" type="TextureButton" parent="body_map/Left Arm" unique_id=1363631694]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -282,18 +280,22 @@ texture_normal = ExtResource("10_trceg")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="right_arm_crop" type="TextureButton" parent="body_map" unique_id=920914459]
+[node name="Right Arm" type="TextureButton" parent="body_map" unique_id=920914459]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = -0.71428585
+offset_top = -0.7142868
+offset_right = -0.7142792
+offset_bottom = -0.71429443
 grow_horizontal = 2
 grow_vertical = 2
 texture_normal = ExtResource("7_ya4ey")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="right_forearm" type="TextureButton" parent="body_map/right_arm_crop" unique_id=490294633]
+[node name="Right Forearm" type="TextureButton" parent="body_map/Right Arm" unique_id=490294633]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -305,7 +307,7 @@ texture_normal = ExtResource("12_trceg")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="right_upperarm" type="TextureButton" parent="body_map/right_arm_crop" unique_id=1041075706]
+[node name="Right Shoulder" type="TextureButton" parent="body_map/Right Arm" unique_id=1041075706]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -317,7 +319,7 @@ texture_normal = ExtResource("13_jkv2x")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="right_hand" type="TextureButton" parent="body_map/right_arm_crop" unique_id=1434817321]
+[node name="Right Hand" type="TextureButton" parent="body_map/Right Arm" unique_id=1434817321]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -328,3 +330,23 @@ grow_vertical = 2
 texture_normal = ExtResource("13_a8y0u")
 ignore_texture_size = true
 stretch_mode = 5
+
+[node name="ColorRect2" type="ColorRect" parent="." unique_id=1250245793]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 36.0
+grow_horizontal = 2
+color = Color(0.078431375, 0.2784314, 0.9019608, 1)
+
+[node name="Label" type="Label" parent="." unique_id=1788597490]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 36.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("25_og1vs")
+text = "Nothing Selected Yet."
+horizontal_alignment = 1
+vertical_alignment = 1
