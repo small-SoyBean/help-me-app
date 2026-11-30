@@ -1,37 +1,38 @@
 # HelpMe - Medical Guide
 
-**HelpMe - Medical Guide** is a Progressive Web Application (PWA) built for the **#BuildHybridAI 2026** hackathon. It provides accessible emergency medical guidance and triage assistance through three standalone input methods—an interactive human anatomy map, voice/text input, or device camera—backed by offline-first caching and on-device/cloud hybrid AI inference.
+**HelpMe - Medical Guide** is an offline-first Progressive Web Application (PWA) built for the **Firebase Hybrid AI Hackathon 2026**. It provides calm, step-by-step first-aid guidance and emergency triage support through three input modes—an interactive Godot anatomy map, text/live voice assistance, and camera assessment—powered by Firebase Hybrid AI with automatic offline fallback.
 
-> **Disclaimer:** This software is an experimental hackathon prototype created for educational and demonstration purposes only. It is **not** a substitute for professional medical advice, diagnosis, treatment, or emergency services. In the event of a medical emergency, contact local emergency services (e.g., 911) immediately.
+> **Disclaimer:** This software is a hackathon prototype created for educational and demonstration purposes only. It is **not** a substitute for professional medical advice, diagnosis, treatment, or emergency services. In the event of a medical emergency, call **911** (or your local emergency number) immediately.
 
 ---
 
-## Project Status
-
-This repository is under active development for the #BuildHybridAI 2026 hackathon. Currently, each of the three input tabs operates as an independent method of getting medical guidance, with combined multi-modal triage across tabs planned as a future enhancement.
+## Features & Architecture
 
 ### Implemented
-- **Application Shell & Navigation:** React 19 + TypeScript + Tailwind CSS v4 layout with bottom-bar navigation (`Body`, `Talk`, `Camera`).
-- **PWA Configuration:** Service worker registration (`autoUpdate`) and web manifest configured via `vite-plugin-pwa`.
-- **Hybrid AI & Offline Backend Setup (`src/lib/firebase.ts`):**
-  - Firebase AI Logic configured with `GoogleAIBackend` and `InferenceMode.PREFER_ON_DEVICE` (`getHybridModel()`) to prioritize Chrome on-device Gemini Nano inference with automatic cloud fallback.
-  - Cloud Firestore initialized with `persistentLocalCache` and `persistentMultipleTabManager` for offline data persistence across tabs.
-  - Firebase App Check initialized with `ReCaptchaEnterpriseProvider` and local development debug token support.
-
-### In Progress
-- **Interactive Human Anatomy Map (`src/components/Body.tsx`):** Replacing the current placeholder view with an interactive body map built in Godot for clicking and labeling affected areas to request guidance.
-- **Voice (STT) & Text Input View:** Implementing speech-to-text and text entry as a standalone method for describing symptoms.
-- **Camera Capture View:** Integrating device camera access as a standalone method for visual symptom/injury assessment.
-- **Hybrid AI Triage Integration:** Connecting each input method to `getHybridModel()` for independent triage responses and caching results in Firestore.
-- **Future Enhancement:** Combining inputs across all three tabs into a single unified triage session.
+- **Application Shell & Universal Instructions (`src/App.tsx`, `src/components/TopBar.tsx`, `src/components/InstructionsModal.tsx`, `src/components/MedicalGuideCard.tsx`):**
+  - Persistent top-bar **instructions** button accessible at any time across all tabs, opening a formatted step-by-step popup with urgency badges, `911` / `988` alert banners, calming reassurance, step cautions, "What NOT to Do", "When to Seek Care", and Read Aloud / Listen TTS playback.
+  - Built-in searchable offline common-injury quick-reference inside the instructions popup.
+- **Interactive Segmented Body Map (`src/components/Body.tsx`, `src/components/GodotViewer.tsx`, `src/components/InjurySelector.tsx`):**
+  - Embedded Godot 4.7.2 anatomy map with zoomable limb sub-parts (`Head`, `Neck`, `Torso`, `Left/Right Shoulder, Forearm, Hand`, `Left/Right Quad, Knee, Shin, Foot`) and contextual injury protocols.
+- **Talk & Live Voice (`src/components/Voice.tsx`, `src/components/TestComponent.tsx`, `src/lib/tts.ts`):**
+  - Symptom text triage, spoken instruction playback (cloud Gemini TTS with browser `speechSynthesis` fallback), and real-time hands-free audio conversation (`gemini-3.1-flash-live-preview`).
+- **Camera Assessment (`src/components/Camera.tsx`):**
+  - On-demand camera capture (active only when the Camera tab is open and online) for multimodal injury triage.
+- **Medical Profile (`src/components/UserInfo.tsx`):**
+  - Local-only profile inputs (name, age, biological sex, weight, height, conditions/allergies) to tailor safety cautions such as pediatric supervision or blood-thinner precautions.
+- **Hybrid AI, Offline Injury Database & Guardrails (`src/lib/firebase.ts`, `src/lib/localInjuryDb.ts`, `src/lib/medicalGuardrails.ts`, `src/lib/promptGenerator.ts`):**
+  - Automatic 3-tier fallback: **Online AI** (`gemini-4-hydrogen`) → **Offline On-Device AI** (`InferenceMode.ONLY_ON_DEVICE` / Gemini Nano) → **Lightweight Local Injury Database** (`COMMON_INJURY_DB`).
+  - Prompt-injection delimiter sanitization, deterministic `911` emergency and `988` crisis detection, JSON schema validation, and guaranteed medical disclaimer.
+- **PWA Offline Support (`vite.config.ts`, `src/main.tsx`):**
+  - Workbox service worker precaching React + Godot Web/WASM assets with `navigateFallbackDenylist` protection and an iframe self-nesting guard.
 
 ---
 
 ## Tech Stack
 
 - **Frontend:** React 19, TypeScript 6, Godot 4.7.2, Tailwind CSS v4, Lucide React
-- **Build & PWA:** Vite 8, `vite-plugin-pwa`
-- **AI & Backend:** Firebase v13 (`firebase/ai` Hybrid Inference, Cloud Firestore with offline persistence, Firebase App Check)
+- **Build & PWA:** Vite 8, `vite-plugin-pwa` (Workbox)
+- **AI & Backend:** Firebase v13 (`firebase/ai` Hybrid Inference + Live Voice + TTS, Cloud Firestore with offline persistence, Firebase App Check)
 
 ---
 
@@ -40,7 +41,7 @@ This repository is under active development for the #BuildHybridAI 2026 hackatho
 ### Prerequisites
 - **Node.js** (v20+ recommended) and **npm**
 - A **Firebase project** with Firebase AI Logic, Firestore, and App Check enabled
-- For on-device inference: a supported desktop browser with Chrome's Built-in AI (Prompt API / Gemini Nano) enabled; otherwise, Firebase AI automatically falls back to cloud inference.
+- For on-device offline AI inference: a supported browser with Chrome's Built-in AI (Prompt API / Gemini Nano) enabled; otherwise, HelpMe automatically falls back to its local injury database when offline.
 
 ### 1. Install Dependencies
 
@@ -50,30 +51,20 @@ npm install
 
 ### 2. Configure Environment Variables
 
-Create a `.env.local` file in the root directory (next to `package.json`). This file is git-ignored via `*.local` in `.gitignore` so credentials are never committed to the repository.
+Copy `.env.example` to `.env.local` in the root directory (next to `package.json`). `.env.local` is git-ignored so credentials are never committed.
 
-```env
-VITE_FIREBASE_API_KEY=your_api_key
-VITE_FIREBASE_AUTH_DOMAIN=your_project_id.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=your_project_id
-VITE_FIREBASE_STORAGE_BUCKET=your_project_id.firebasestorage.app
-VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-VITE_FIREBASE_APP_ID=your_app_id
-VITE_FIREBASE_MEASUREMENT_ID=your_measurement_id
-VITE_RECAPTCHA_SITE_KEY=your_recaptcha_enterprise_site_key
+```bash
+cp .env.example .env.local
 ```
 
-### 3. Run the Development Server
+### 3. Run & Verify
 
 ```bash
 npm run dev
-```
-
-### 4. Build for Production
-
-```bash
+npm run lint
 npm run build
 npm run preview
+node scripts/verify-guardrails.mjs
 ```
 
 ---
@@ -81,20 +72,38 @@ npm run preview
 ## Repository Structure
 
 ```text
-├── public/                 # Static assets, icons, and the Godot project
+├── Godot/                        # Godot 4.7.2 interactive anatomy map source
+├── public/godot/                 # Exported Godot Web/WASM bundle (precached by PWA)
+├── scripts/
+│   └── verify-guardrails.mjs     # Automated assertions for guardrails, local DB & body map
 ├── src/
-│   ├── assets/             # Bundled static assets
 │   ├── components/
-│   │   ├── BottomBar.tsx           # Bottom navigation bar
-│   │   ├── BottomBarButtons.tsx    # Reusable navigation button component (in progress)
-│   │   └── Body.tsx                 # Anatomy map view (placeholder, in progress)
+│   │   ├── Body.tsx              # Body map triage tab
+│   │   ├── BottomBar.tsx         # Bottom tab navigation
+│   │   ├── BottomBarButtons.tsx  # Bottom navigation buttons
+│   │   ├── Camera.tsx            # Camera capture & visual triage tab
+│   │   ├── GodotViewer.tsx       # Godot iframe & console/postMessage bridge
+│   │   ├── InjurySelector.tsx    # Segment & injury type selector
+│   │   ├── InstructionsModal.tsx # Universal formatted instructions popup & catalog
+│   │   ├── MedicalGuideCard.tsx  # Simple step-by-step instructions & TTS card
+│   │   ├── TestComponent.tsx     # Talk/text prompt & live voice controls
+│   │   ├── TopBar.tsx            # Header with universal instructions & user button
+│   │   ├── TopBarButtons.tsx     # Top bar navigation button
+│   │   ├── UserInfo.tsx          # Local medical profile form
+│   │   └── Voice.tsx             # Talk tab container
 │   ├── lib/
-│   │   └── firebase.ts     # Firebase App, App Check, Firestore, and Hybrid AI initialization
-│   ├── App.tsx             # Root application component and tab state
-│   ├── index.css           # Tailwind CSS entry point
-│   └── main.tsx            # React DOM entry point
+│   │   ├── firebase.ts           # Firebase App, App Check, Firestore & Hybrid AI fallback
+│   │   ├── firstAidReference.ts  # 21 Godot body part IDs & 7 core trauma protocols
+│   │   ├── localInjuryDb.ts      # Lightweight local common-injury database
+│   │   ├── medicalGuardrails.ts  # Sanitization, red-flag detection & JSON validation
+│   │   ├── promptGenerator.ts    # Prompts, profile state & guarded parsing
+│   │   └── tts.ts                # Cloud TTS with browser speechSynthesis fallback
+│   ├── App.tsx                   # Root shell, tab state & universal instructions modal
+│   ├── index.css                 # Tailwind CSS entry point
+│   └── main.tsx                  # React DOM entry point & iframe-nesting guard
+├── .env.example
 ├── index.html
-├── vite.config.ts          # Vite, Tailwind CSS, and PWA configuration
+├── vite.config.ts
 └── package.json
 ```
 

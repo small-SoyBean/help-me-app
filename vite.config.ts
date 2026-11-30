@@ -24,12 +24,12 @@ export default defineConfig({
         theme_color: '#ffffff',
         icons: [
           {
-            src: '/icons/pwa-192x192.png',
-            sizes: '192x192',
-            type: 'image/png'
+            src: '/favicon.svg',
+            sizes: 'any',
+            type: 'image/svg+xml'
           },
           {
-            src: '/icons/pwa-512x512.png',
+            src: '/godot/help_me.icon.png',
             sizes: '512x512',
             type: 'image/png'
           }

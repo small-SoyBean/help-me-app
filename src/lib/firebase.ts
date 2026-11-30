@@ -1,24 +1,48 @@
 import { initializeApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
-import { getAI, getGenerativeModel, getLiveGenerativeModel, type AudioConversationController, type InlineDataPart, startAudioConversation, GoogleAIBackend, InferenceMode, ResponseModality } from "firebase/ai";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 import {
+    getAI,
+    getGenerativeModel,
+    getLiveGenerativeModel,
+    type AudioConversationController,
+    type GenerativeModel,
+    type InlineDataPart,
+    type Part,
+    startAudioConversation,
+    GoogleAIBackend,
+    InferenceMode,
+    ResponseModality,
+} from "firebase/ai";
+import {
+    initializeFirestore,
+    persistentLocalCache,
+    persistentMultipleTabManager,
+} from "firebase/firestore";
+import {
+    LIVE_VOICE_SYSTEM_INSTRUCTION,
     MEDICAL_SYSTEM_INSTRUCTION,
     type MedicalGuideResponse,
     type TriagePromptInput,
+    generatePatientProfileBlock,
     generatePromptText,
     generateTriageUserPrompt,
     medicalGuideSchema,
     parseMedicalGuideResponse,
 } from "./promptGenerator.ts";
+import { buildLocalDbGuideResponse } from "./localInjuryDb.ts";
 
-export type InferenceSource = "online" | "on-device" | "local_db" | "offline-fallback";
+export type InferenceSource = "online" | "offline_ai" | "local_db";
 
 export interface MedicalGuideResult {
     guide: MedicalGuideResponse;
     source: InferenceSource;
+    fallbackReason?: string;
 }
-// Returns boolean depending on if the device has a network connection or not
+
+const PRIMARY_CLOUD_MODEL = "gemini-4-hydrogen";
+const FALLBACK_CLOUD_MODEL = "gemini-3.5-flash-lite";
+
+// Returns boolean depending on whether the device has a network connection
 export function checkIsOnline(): boolean {
     return typeof navigator !== "undefined" ? navigator.onLine : true;
 }
@@ -52,13 +76,21 @@ const app = initializeApp(firebaseConfig);
 
 // 2. Configure App Check Debug Token before initializeAppCheck
 if (import.meta.env.DEV) {
-    window.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+    window.FIREBASE_APPCHECK_DEBUG_TOKEN =
+        import.meta.env.VITE_FIREBASE_APPCHECK_DEBUG_TOKEN || true;
 }
 
-initializeAppCheck(app, {
-    provider: new ReCaptchaEnterpriseProvider(import.meta.env.VITE_RECAPTCHA_SITE_KEY),
-    isTokenAutoRefreshEnabled: true,
-});
+const recaptchaSiteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
+if (recaptchaSiteKey) {
+    initializeAppCheck(app, {
+        provider: new ReCaptchaEnterpriseProvider(recaptchaSiteKey),
+        isTokenAutoRefreshEnabled: true,
+    });
+} else {
+    console.warn(
+        "Missing VITE_RECAPTCHA_SITE_KEY; Firebase App Check is not initialized."
+    );
+}
 
 // 3. Initialize Firestore with modern multi-tab offline caching
 export const db = initializeFirestore(app, {
@@ -69,6 +101,17 @@ export const db = initializeFirestore(app, {
 
 // 4. Initialize Firebase AI Logic Backend
 export const ai = getAI(app, { backend: new GoogleAIBackend() });
+
+function getCloudModel(modelName: string) {
+    return getGenerativeModel(ai, {
+        model: modelName,
+        systemInstruction: MEDICAL_SYSTEM_INSTRUCTION,
+        generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: medicalGuideSchema,
+        },
+    });
+}
 
 // Call this inside your click/triage handler (required by Chrome's on-device Prompt API)
 export function getHybridModel(online: boolean, tts = false) {
@@ -86,17 +129,11 @@ export function getHybridModel(online: boolean, tts = false) {
                 },
             });
         }
-        return getGenerativeModel(ai, {
-            model: "gemini-4-hydrogen",
-            systemInstruction: MEDICAL_SYSTEM_INSTRUCTION,
-            generationConfig: {
-                responseMimeType: "application/json",
-                responseSchema: medicalGuideSchema,
-            },
-        });
+        return getCloudModel(PRIMARY_CLOUD_MODEL);
     }
+
     return getGenerativeModel(ai, {
-        mode: InferenceMode.PREFER_ON_DEVICE,
+        mode: InferenceMode.ONLY_ON_DEVICE,
         onDeviceParams: {
             createOptions: {
                 initialPrompts: [
@@ -105,14 +142,6 @@ export function getHybridModel(online: boolean, tts = false) {
                         content: [{ type: "text", value: MEDICAL_SYSTEM_INSTRUCTION }],
                     },
                 ],
-            },
-        },
-        inCloudParams: {
-            model: "gemini-4-hydrogen",
-            systemInstruction: MEDICAL_SYSTEM_INSTRUCTION,
-            generationConfig: {
-                responseMimeType: "application/json",
-                responseSchema: medicalGuideSchema,
             },
         },
     });
@@ -124,9 +153,14 @@ async function fileToGenerativePart(file: File | Blob): Promise<InlineDataPart> 
         const reader = new FileReader();
         reader.onloadend = () => {
             const result = reader.result as string;
-            resolve(result.split(',')[1]);
+            const commaIndex = result.indexOf(",");
+            if (commaIndex === -1) {
+                reject(new Error("Invalid image data URL."));
+                return;
+            }
+            resolve(result.slice(commaIndex + 1));
         };
-        reader.onerror = reject;
+        reader.onerror = () => reject(new Error("Failed to read captured image."));
         reader.readAsDataURL(file);
     });
 
@@ -139,113 +173,297 @@ async function fileToGenerativePart(file: File | Blob): Promise<InlineDataPart> 
     };
 }
 
-// Function to generate a structured medical guide text response
+function normalizeTriageInput(input: string | TriagePromptInput): TriagePromptInput {
+    return typeof input === "string" ? { userDescription: input } : input;
+}
+
+function buildContextString(input: TriagePromptInput): string {
+    return [input.bodyPart, input.injuryType, input.userDescription]
+        .filter(Boolean)
+        .join(" ");
+}
+
+function hasOnDevicePromptApi(): boolean {
+    return (
+        typeof window !== "undefined" &&
+        "LanguageModel" in window &&
+        Boolean((window as Window & { LanguageModel?: unknown }).LanguageModel)
+    );
+}
+
+async function consumeModelText(
+    model: GenerativeModel,
+    request: string | Array<string | Part>,
+    onUpdate?: (text: string) => void
+): Promise<string> {
+    if (!onUpdate) {
+        const result = await model.generateContent(request);
+        return result.response.text();
+    }
+
+    try {
+        const streamResult = await model.generateContentStream(request);
+        void streamResult.response.catch(() => {});
+
+        let fullText = "";
+        for await (const chunk of streamResult.stream) {
+            const chunkText = chunk.text();
+            fullText += chunkText;
+            onUpdate(fullText);
+        }
+        return fullText;
+    } catch {
+        const fallbackResult = await model.generateContent(request);
+        const text = fallbackResult.response.text();
+        onUpdate(text);
+        return text;
+    }
+}
+
+async function runCloudRequest(
+    request: string | Array<string | Part>,
+    onUpdate?: (text: string) => void
+): Promise<string> {
+    try {
+        return await consumeModelText(
+            getCloudModel(PRIMARY_CLOUD_MODEL),
+            request,
+            onUpdate
+        );
+    } catch (primaryError) {
+        console.warn(
+            `Primary cloud model (${PRIMARY_CLOUD_MODEL}) failed; retrying with ${FALLBACK_CLOUD_MODEL}:`,
+            primaryError
+        );
+        return consumeModelText(
+            getCloudModel(FALLBACK_CLOUD_MODEL),
+            request,
+            onUpdate
+        );
+    }
+}
+
+async function runCloudTextAI(
+    triageInput: TriagePromptInput,
+    onUpdate?: (text: string) => void
+): Promise<string> {
+    const formattedPrompt = generateTriageUserPrompt(triageInput);
+    return runCloudRequest(formattedPrompt, onUpdate);
+}
+
+async function runOfflineDeviceTextAI(
+    triageInput: TriagePromptInput,
+    onUpdate?: (text: string) => void
+): Promise<string> {
+    if (!hasOnDevicePromptApi()) {
+        throw new Error(
+            "On-device Prompt API (window.LanguageModel) is unavailable in this browser."
+        );
+    }
+
+    const model = getHybridModel(false, false);
+    await model.initializeDeviceModel((val) =>
+        console.log(`Download progress: ${Math.round(val * 10000) / 100}%`)
+    );
+
+    const formattedPrompt = generatePromptText(triageInput);
+    return consumeModelText(model, formattedPrompt, onUpdate);
+}
+
+// Function to generate a structured medical guide text response with automatic online -> offline -> local DB fallback
 export async function generateAIResponse(
     input: string | TriagePromptInput,
     onUpdate?: (text: string) => void,
     online = checkIsOnline()
 ): Promise<string> {
-    try {
-        const model = getHybridModel(online, false);
+    const triageInput = normalizeTriageInput(input);
 
-        if (!online) {
-            await model.initializeDeviceModel((val) =>
-                console.log(`Download progress: ${Math.round(val * 10000) / 100}%`)
+    if (online) {
+        try {
+            return await runCloudTextAI(triageInput, onUpdate);
+        } catch (error) {
+            console.warn(
+                "Online AI failed; switching to offline on-device AI fallback.",
+                error
             );
         }
+    }
 
-        const triageInput: TriagePromptInput =
-            typeof input === "string" ? { userDescription: input } : input;
-        const formattedPrompt = online
-            ? generateTriageUserPrompt(triageInput)
-            : generatePromptText(triageInput);
-
-        const result = await model.generateContentStream(formattedPrompt);
-
-        let fullText = "";
-        for await (const chunk of result.stream) {
-            const chunkText = chunk.text();
-            fullText += chunkText;
-            onUpdate?.(fullText);
-        }
-        return fullText;
-    } catch (error) {
-        console.error("Error generating response:", error);
-        throw error;
+    try {
+        return await runOfflineDeviceTextAI(triageInput, onUpdate);
+    } catch (offlineError) {
+        console.warn(
+            "Offline on-device AI unavailable; using local injury database.",
+            offlineError
+        );
+        const dbJson = JSON.stringify(buildLocalDbGuideResponse(triageInput));
+        onUpdate?.(dbJson);
+        return dbJson;
     }
 }
 
-// Convenience wrapper that streams raw progress and resolves to MedicalGuideResult
+// Convenience wrapper that falls back seamlessly: online AI -> offline on-device AI -> local injury database
 export async function generateMedicalGuide(
     input: string | TriagePromptInput,
     onUpdate?: (text: string) => void,
-    online: boolean = checkIsOnline()
+    online = checkIsOnline()
 ): Promise<MedicalGuideResult> {
-    const fullText = await generateAIResponse(input, onUpdate, online);
-    const guide = parseMedicalGuideResponse(fullText);
-    return {
-        guide,
-        source: online ? "online" : "on-device",
-    };
-}
+    const triageInput = normalizeTriageInput(input);
+    const contextText = buildContextString(triageInput);
+    let fallbackReason: string | undefined;
 
-// Function to generate structured response given an image
-export async function generateAIResponseFromImage(
-    imageFile: File | Blob,
-    onUpdate?: (text: string) => void,
-    online: boolean = checkIsOnline()
-): Promise<string> {
-    try {
-        const model = getHybridModel(online, false);
-
-        if (!online) {
-            await model.initializeDeviceModel((val) =>
-                console.log(`Download progress: ${Math.round(val * 10000) / 100}%`)
+    if (online) {
+        try {
+            const fullText = await runCloudTextAI(triageInput, onUpdate);
+            return {
+                guide: parseMedicalGuideResponse(fullText, contextText),
+                source: "online",
+            };
+        } catch (error) {
+            fallbackReason =
+                error instanceof Error ? error.message : "Online AI request failed.";
+            console.warn(
+                "Online AI error; falling back to offline on-device AI:",
+                error
             );
         }
+    }
 
-        const defaultInput: TriagePromptInput = {
-            userDescription: "Please analyze the attached image and provide a triage assessment."
+    try {
+        const offlineText = await runOfflineDeviceTextAI(triageInput, onUpdate);
+        return {
+            guide: parseMedicalGuideResponse(offlineText, contextText),
+            source: "offline_ai",
+            fallbackReason,
         };
-
-        const formattedPrompt = online
-            ? generateTriageUserPrompt(defaultInput)
-            : generatePromptText(defaultInput);
-
-        const imagePart = await fileToGenerativePart(imageFile);
-
-        const result = await model.generateContentStream([formattedPrompt, imagePart]);
-
-        let fullText = "";
-        for await (const chunk of result.stream) {
-            const chunkText = chunk.text();
-            fullText += chunkText;
-            onUpdate?.(fullText);
-        }
-        return fullText;
-    } catch (error) {
-        console.error("Error generating multimodal response:", error);
-        throw error;
+    } catch (offlineError) {
+        console.warn(
+            "On-device AI unavailable; falling back to local injury database:",
+            offlineError
+        );
+        return {
+            guide: buildLocalDbGuideResponse(triageInput),
+            source: "local_db",
+            fallbackReason:
+                fallbackReason ??
+                (offlineError instanceof Error
+                    ? offlineError.message
+                    : "On-device AI unavailable."),
+        };
     }
 }
 
-// Wrapper for converting image response to JSON
+// Function to generate structured response given an image with automatic offline fallback
+export async function generateAIResponseFromImage(
+    imageFile: File | Blob,
+    onUpdate?: (text: string) => void,
+    online: boolean = checkIsOnline(),
+    userDescription?: string
+): Promise<string> {
+    const result = await generateMedicalGuideFromImage(
+        imageFile,
+        onUpdate,
+        online,
+        userDescription
+    );
+    return JSON.stringify(result.guide);
+}
+
+// Wrapper for converting image response to structured MedicalGuideResult with online -> offline fallback
 export async function generateMedicalGuideFromImage(
     imageFile: File | Blob,
     onUpdate?: (text: string) => void,
-    online: boolean = checkIsOnline()
+    online: boolean = checkIsOnline(),
+    userDescription?: string
 ): Promise<MedicalGuideResult> {
-    const fullText = await generateAIResponseFromImage(imageFile, onUpdate, online);
-    const guide = parseMedicalGuideResponse(fullText);
-    return {
-        guide,
-        source: online ? "online" : "on-device",
+    const triageInput: TriagePromptInput = {
+        userDescription:
+            userDescription?.trim() ||
+            "Please analyze the attached image and provide a triage assessment.",
     };
+    const contextText = userDescription ?? "";
+    const imagePart = await fileToGenerativePart(imageFile);
+    let fallbackReason: string | undefined;
+
+    if (online) {
+        try {
+            const formattedPrompt = generateTriageUserPrompt(triageInput);
+            const fullText = await runCloudRequest(
+                [formattedPrompt, imagePart],
+                onUpdate
+            );
+            return {
+                guide: parseMedicalGuideResponse(fullText, contextText),
+                source: "online",
+            };
+        } catch (error) {
+            fallbackReason =
+                error instanceof Error ? error.message : "Online image AI failed.";
+            console.warn(
+                "Online image AI failed; falling back to offline AI:",
+                error
+            );
+        }
+    }
+
+    try {
+        if (!hasOnDevicePromptApi()) {
+            throw new Error(
+                "On-device Prompt API (window.LanguageModel) is unavailable in this browser."
+            );
+        }
+
+        const offlineModel = getHybridModel(false, false);
+        await offlineModel.initializeDeviceModel((val) =>
+            console.log(`Download progress: ${Math.round(val * 10000) / 100}%`)
+        );
+        const offlinePrompt = generatePromptText(triageInput);
+
+        let fullText = "";
+        try {
+            fullText = await consumeModelText(
+                offlineModel,
+                [offlinePrompt, imagePart],
+                onUpdate
+            );
+        } catch {
+            fullText = await consumeModelText(
+                offlineModel,
+                offlinePrompt,
+                onUpdate
+            );
+        }
+
+        return {
+            guide: parseMedicalGuideResponse(fullText, contextText),
+            source: "offline_ai",
+            fallbackReason,
+        };
+    } catch (offlineError) {
+        console.warn(
+            "Offline image AI unavailable; falling back to local injury database:",
+            offlineError
+        );
+        return {
+            guide: buildLocalDbGuideResponse(
+                { userDescription },
+                "Online photo analysis was unavailable, so offline first-aid guidance is shown. For specific injuries, select a body part or browse common injuries in Instructions."
+            ),
+            source: "local_db",
+            fallbackReason:
+                fallbackReason ??
+                (offlineError instanceof Error
+                    ? offlineError.message
+                    : "Offline image AI unavailable."),
+        };
+    }
 }
 
-// Live ai stuff
+// Live AI controls with duplicate-session guard and clean shutdown
 let conversationController: AudioConversationController | null = null;
-let activeLiveSession: Awaited<ReturnType<ReturnType<typeof getLiveGenerativeModel>["connect"]>> | null = null;
+let activeLiveSession:
+    | Awaited<ReturnType<ReturnType<typeof getLiveGenerativeModel>["connect"]>>
+    | null = null;
 
 export async function talkToMe() {
     if (conversationController || activeLiveSession) {
@@ -254,6 +472,7 @@ export async function talkToMe() {
 
     const liveModel = getLiveGenerativeModel(ai, {
         model: "gemini-3.1-flash-live-preview",
+        systemInstruction: `${LIVE_VOICE_SYSTEM_INSTRUCTION}\n\n${generatePatientProfileBlock()}`,
         generationConfig: {
             responseModalities: [ResponseModality.AUDIO],
         },
