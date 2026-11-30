@@ -1,30 +1,34 @@
 export type BodyPartId =
-    | "head_solo"
-    | "neck2"
-    | "torso"
-    | "right_upperarm"
-    | "right_forearm"
-    | "right_hand"
-    | "left_upperarm"
-    | "left_forearm"
-    | "left_hand"
-    | "right_quad"
-    | "right_knee"
-    | "right_shin"
-    | "right_foot"
-    | "left_quad"
-    | "left_knee"
-    | "left_shin"
-    | "left_foot";
+  | "head"
+  | "neck"
+  | "torso"
+  | "left_arm"
+  | "left_shoulder"
+  | "left_forearm"
+  | "left_hand"
+  | "right_arm"
+  | "right_shoulder"
+  | "right_forearm"
+  | "right_hand"
+  | "left_leg"
+  | "left_quad"
+  | "left_knee"
+  | "left_shin"
+  | "left_foot"
+  | "right_leg"
+  | "right_quad"
+  | "right_knee"
+  | "right_shin"
+  | "right_foot";
 
 export type InjuryType =
-    | "bleeding"
-    | "burn"
-    | "fracture"
-    | "sprain_strain"
-    | "concussion_head_trauma"
-    | "chest_abdominal_trauma"
-    | "airway_spinal_concern";
+  | "bleeding"
+  | "burn"
+  | "fracture"
+  | "sprain_strain"
+  | "concussion_head_trauma"
+  | "chest_abdominal_trauma"
+  | "airway_spinal_concern";
 
 export interface FirstAidProtocol {
   title: string;
@@ -51,23 +55,28 @@ export const INJURY_LABELS: Record<InjuryType, string> = {
   airway_spinal_concern: "Neck / Spinal Trauma",
 };
 
-const UPPER_ARM_INJURIES: InjuryType[] = ["bleeding", "burn", "fracture", "sprain_strain"];
-const FOREARM_INJURIES: InjuryType[] = ["bleeding", "burn", "fracture", "sprain_strain"];
-const HAND_INJURIES: InjuryType[] = ["bleeding", "burn", "fracture", "sprain_strain"];
-const QUAD_INJURIES: InjuryType[] = ["bleeding", "burn", "fracture", "sprain_strain"];
-const KNEE_INJURIES: InjuryType[] = ["bleeding", "burn", "fracture", "sprain_strain"];
-const SHIN_INJURIES: InjuryType[] = ["bleeding", "burn", "fracture", "sprain_strain"];
-const FOOT_INJURIES: InjuryType[] = ["bleeding", "burn", "fracture", "sprain_strain"];
+const UPPER_LIMB_INJURIES: InjuryType[] = [
+  "bleeding",
+  "burn",
+  "fracture",
+  "sprain_strain",
+];
+const LOWER_LIMB_INJURIES: InjuryType[] = [
+  "bleeding",
+  "burn",
+  "fracture",
+  "sprain_strain",
+];
 
 export const BODY_PART_REFERENCE: Record<BodyPartId, BodyPartEntry> = {
-  head_solo: {
-    id: "head_solo",
+  head: {
+    id: "head",
     label: "Head",
     region: "head_neck",
     injuries: ["concussion_head_trauma", "bleeding", "burn", "fracture"],
   },
-  neck2: {
-    id: "neck2",
+  neck: {
+    id: "neck",
     label: "Neck",
     region: "head_neck",
     injuries: ["airway_spinal_concern", "bleeding", "burn", "sprain_strain"],
@@ -79,97 +88,175 @@ export const BODY_PART_REFERENCE: Record<BodyPartId, BodyPartEntry> = {
     injuries: ["chest_abdominal_trauma", "bleeding", "burn", "fracture"],
   },
 
-  // Right Arm
-  right_upperarm: {
-    id: "right_upperarm",
-    label: "Right Upper Arm",
-    region: "upper_limb",
-    injuries: UPPER_ARM_INJURIES,
-  },
-  right_forearm: {
-    id: "right_forearm",
-    label: "Right Forearm",
-    region: "upper_limb",
-    injuries: FOREARM_INJURIES,
-  },
-  right_hand: {
-    id: "right_hand",
-    label: "Right Hand",
-    region: "upper_limb",
-    injuries: HAND_INJURIES,
-  },
-
   // Left Arm
-  left_upperarm: {
-    id: "left_upperarm",
-    label: "Left Upper Arm",
+  left_arm: {
+    id: "left_arm",
+    label: "Left Arm",
     region: "upper_limb",
-    injuries: UPPER_ARM_INJURIES,
+    injuries: UPPER_LIMB_INJURIES,
+  },
+  left_shoulder: {
+    id: "left_shoulder",
+    label: "Left Shoulder / Upper Arm",
+    region: "upper_limb",
+    injuries: UPPER_LIMB_INJURIES,
   },
   left_forearm: {
     id: "left_forearm",
     label: "Left Forearm",
     region: "upper_limb",
-    injuries: FOREARM_INJURIES,
+    injuries: UPPER_LIMB_INJURIES,
   },
   left_hand: {
     id: "left_hand",
     label: "Left Hand",
     region: "upper_limb",
-    injuries: HAND_INJURIES,
+    injuries: UPPER_LIMB_INJURIES,
   },
 
-  // Right Leg
-  right_quad: {
-    id: "right_quad",
-    label: "Right Thigh / Quad",
-    region: "lower_limb",
-    injuries: QUAD_INJURIES,
+  // Right Arm
+  right_arm: {
+    id: "right_arm",
+    label: "Right Arm",
+    region: "upper_limb",
+    injuries: UPPER_LIMB_INJURIES,
   },
-  right_knee: {
-    id: "right_knee",
-    label: "Right Knee",
-    region: "lower_limb",
-    injuries: KNEE_INJURIES,
+  right_shoulder: {
+    id: "right_shoulder",
+    label: "Right Shoulder / Upper Arm",
+    region: "upper_limb",
+    injuries: UPPER_LIMB_INJURIES,
   },
-  right_shin: {
-    id: "right_shin",
-    label: "Right Shin",
-    region: "lower_limb",
-    injuries: SHIN_INJURIES,
+  right_forearm: {
+    id: "right_forearm",
+    label: "Right Forearm",
+    region: "upper_limb",
+    injuries: UPPER_LIMB_INJURIES,
   },
-  right_foot: {
-    id: "right_foot",
-    label: "Right Foot",
-    region: "lower_limb",
-    injuries: FOOT_INJURIES,
+  right_hand: {
+    id: "right_hand",
+    label: "Right Hand",
+    region: "upper_limb",
+    injuries: UPPER_LIMB_INJURIES,
   },
 
   // Left Leg
+  left_leg: {
+    id: "left_leg",
+    label: "Left Leg",
+    region: "lower_limb",
+    injuries: LOWER_LIMB_INJURIES,
+  },
   left_quad: {
     id: "left_quad",
     label: "Left Thigh / Quad",
     region: "lower_limb",
-    injuries: QUAD_INJURIES,
+    injuries: LOWER_LIMB_INJURIES,
   },
   left_knee: {
     id: "left_knee",
     label: "Left Knee",
     region: "lower_limb",
-    injuries: KNEE_INJURIES,
+    injuries: LOWER_LIMB_INJURIES,
   },
   left_shin: {
     id: "left_shin",
     label: "Left Shin",
     region: "lower_limb",
-    injuries: SHIN_INJURIES,
+    injuries: LOWER_LIMB_INJURIES,
   },
   left_foot: {
     id: "left_foot",
     label: "Left Foot",
     region: "lower_limb",
-    injuries: FOOT_INJURIES,
+    injuries: LOWER_LIMB_INJURIES,
   },
+
+  // Right Leg
+  right_leg: {
+    id: "right_leg",
+    label: "Right Leg",
+    region: "lower_limb",
+    injuries: LOWER_LIMB_INJURIES,
+  },
+  right_quad: {
+    id: "right_quad",
+    label: "Right Thigh / Quad",
+    region: "lower_limb",
+    injuries: LOWER_LIMB_INJURIES,
+  },
+  right_knee: {
+    id: "right_knee",
+    label: "Right Knee",
+    region: "lower_limb",
+    injuries: LOWER_LIMB_INJURIES,
+  },
+  right_shin: {
+    id: "right_shin",
+    label: "Right Shin",
+    region: "lower_limb",
+    injuries: LOWER_LIMB_INJURIES,
+  },
+  right_foot: {
+    id: "right_foot",
+    label: "Right Foot",
+    region: "lower_limb",
+    injuries: LOWER_LIMB_INJURIES,
+  },
+};
+
+const HEAD_NECK_SUBPARTS: BodyPartId[] = ["head", "neck"];
+const LEFT_ARM_SUBPARTS: BodyPartId[] = [
+  "left_shoulder",
+  "left_forearm",
+  "left_hand",
+];
+const RIGHT_ARM_SUBPARTS: BodyPartId[] = [
+  "right_shoulder",
+  "right_forearm",
+  "right_hand",
+];
+const LEFT_LEG_SUBPARTS: BodyPartId[] = [
+  "left_quad",
+  "left_knee",
+  "left_shin",
+  "left_foot",
+];
+const RIGHT_LEG_SUBPARTS: BodyPartId[] = [
+  "right_quad",
+  "right_knee",
+  "right_shin",
+  "right_foot",
+];
+
+export const BODY_PART_SUBPARTS: Partial<Record<BodyPartId, BodyPartId[]>> = {
+  head: HEAD_NECK_SUBPARTS,
+  neck: HEAD_NECK_SUBPARTS,
+  left_arm: LEFT_ARM_SUBPARTS,
+  left_shoulder: LEFT_ARM_SUBPARTS,
+  left_forearm: LEFT_ARM_SUBPARTS,
+  left_hand: LEFT_ARM_SUBPARTS,
+  right_arm: RIGHT_ARM_SUBPARTS,
+  right_shoulder: RIGHT_ARM_SUBPARTS,
+  right_forearm: RIGHT_ARM_SUBPARTS,
+  right_hand: RIGHT_ARM_SUBPARTS,
+  left_leg: LEFT_LEG_SUBPARTS,
+  left_quad: LEFT_LEG_SUBPARTS,
+  left_knee: LEFT_LEG_SUBPARTS,
+  left_shin: LEFT_LEG_SUBPARTS,
+  left_foot: LEFT_LEG_SUBPARTS,
+  right_leg: RIGHT_LEG_SUBPARTS,
+  right_quad: RIGHT_LEG_SUBPARTS,
+  right_knee: RIGHT_LEG_SUBPARTS,
+  right_shin: RIGHT_LEG_SUBPARTS,
+  right_foot: RIGHT_LEG_SUBPARTS,
+};
+
+const LEGACY_BODY_PART_ALIASES: Record<string, BodyPartId> = {
+  head_solo: "head",
+  neck2: "neck",
+  left_upperarm: "left_shoulder",
+  right_upperarm: "right_shoulder",
 };
 
 export const FIRST_AID_PROTOCOLS: Record<InjuryType, FirstAidProtocol> = {
@@ -306,12 +393,27 @@ export function isValidBodyPart(value: string): value is BodyPartId {
   return value in BODY_PART_REFERENCE;
 }
 
+export function normalizeBodyPartId(raw: string): BodyPartId | null {
+  const normalized = raw
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "_")
+    .replace(/_crop$/, "");
+
+  const mapped = LEGACY_BODY_PART_ALIASES[normalized] ?? normalized;
+  return isValidBodyPart(mapped) ? mapped : null;
+}
+
 export function getBodyPartLabel(part: BodyPartId): string {
   return BODY_PART_REFERENCE[part].label;
 }
 
 export function getInjuriesForBodyPart(part: BodyPartId): InjuryType[] {
   return BODY_PART_REFERENCE[part].injuries;
+}
+
+export function getSubpartsForBodyPart(part: BodyPartId): BodyPartId[] {
+  return BODY_PART_SUBPARTS[part] ?? [];
 }
 
 export function getFirstAidProtocol(injury: InjuryType): FirstAidProtocol {

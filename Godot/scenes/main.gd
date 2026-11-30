@@ -56,6 +56,7 @@ func _on_body_part_pressed(button: TextureButton) -> void:
 	body_map.toggle_focus(button)
 	print("Clicked: ", button.name)
 	$Label.text = "Clicked: " + button.name
+	ReactBridge.send("BODY_PART_SELECTED", {"part": button.name})
 
 func connect_to_react() -> void:
 	ReactBridge.message_received.connect(receive_msg)
