@@ -1,17 +1,39 @@
 ﻿import { useState, useEffect, type FormEvent } from 'react';
-import { generateAIResponse, talkToMe, stopTalkToMe } from '../lib/firebase';
+import {
+    generateMedicalGuide,
+    talkToMe,
+    stopTalkToMe,
+    type MedicalGuideResult,
+} from '../lib/firebase';
 import { speakText } from '../lib/tts.ts';
-import { Radio, Square, Volume2, Send, Loader2 } from 'lucide-react';
+import {
+    Radio,
+    Square,
+    Volume2,
+    Send,
+    Loader2,
+    ClipboardList,
+} from 'lucide-react';
 
-export default function PromptTest() {
-    const [prompt, setPrompt] = useState("");
-    const [response, setResponse] = useState("");
+interface PromptTestProps {
+    onGuideGenerated?: (result: MedicalGuideResult) => void;
+    onOpenInstructions?: () => void;
+}
+
+export default function PromptTest({
+                                       onGuideGenerated,
+                                       onOpenInstructions,
+                                   }: PromptTestProps) {
+    const [prompt, setPrompt] = useState('');
+    const [latestResult, setLatestResult] = useState<MedicalGuideResult | null>(
+        null
+    );
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
 
     const [isLive, setIsLive] = useState(false);
     const [isConnectingLive, setIsConnectingLive] = useState(false);
 
-    // Automatically stop live audio if the user switches to another tab
     useEffect(() => {
         return () => {
             stopTalkToMe().catch(console.error);
@@ -23,17 +45,21 @@ export default function PromptTest() {
         if (!prompt.trim() || loading) return;
 
         const currentPrompt = prompt;
-        setPrompt("");
+        setPrompt('');
         setLoading(true);
-        setResponse("");
+        setLatestResult(null);
+        setErrorMessage(null);
 
         try {
-            await generateAIResponse(currentPrompt, (currentText) => {
-                setResponse(currentText);
-            });
+            const result = await generateMedicalGuide(currentPrompt);
+            setLatestResult(result);
+            onGuideGenerated?.(result);
+            onOpenInstructions?.();
         } catch (error) {
             console.error(error);
-            setResponse("Error generating response. Check the console.");
+            setErrorMessage(
+                'Unable to generate instructions right now. Please try again.'
+            );
         } finally {
             setLoading(false);
         }
@@ -58,12 +84,32 @@ export default function PromptTest() {
             await talkToMe();
             setIsLive(true);
         } catch (error) {
-            console.error("Failed to start live voice:", error);
+            console.error('Failed to start live voice:', error);
             setIsLive(false);
         } finally {
             setIsConnectingLive(false);
         }
     };
+
+    const handleSpeakGuide = () => {
+        const steps = latestResult?.guide?.steps ?? [];
+        if (!steps.length) return;
+        const readableText = steps
+            .map((step, i) => {
+                const text =
+                    typeof step === 'string'
+                        ? step
+                        : (step as { instruction?: string; text?: string })
+                            .instruction ??
+                        (step as { text?: string }).text ??
+                        '';
+                return `Step ${i + 1}: ${text}`;
+            })
+            .join('. ');
+        speakText(readableText);
+    };
+
+    const steps = latestResult?.guide?.steps ?? [];
 
     return (
         <div className="flex flex-col h-full bg-white text-slate-900 px-4 pt-4 pb-3">
@@ -83,24 +129,54 @@ export default function PromptTest() {
                             Live Voice Active
                         </span>
                         <p className="text-sm text-slate-500">
-                            Listening... Tap "End Live Voice" below when finished.
+                            Listening... Tap "End Live Voice" below when
+                            finished.
                         </p>
                     </div>
-                ) : response || loading ? (
-                    <div className="my-auto p-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm text-slate-800 whitespace-pre-wrap leading-relaxed shadow-xs">
-                        {response || (
-                            <span className="flex items-center gap-2 text-slate-400">
-                                <Loader2 className="w-4 h-4 animate-spin text-blue-700" />
-                                Analyzing your request...
-                            </span>
-                        )}
-
-                        {response && !loading && (
-                            <div className="mt-3 pt-3 border-t border-slate-200/60 flex justify-end">
+                ) : loading ? (
+                    <div className="my-auto p-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm text-slate-500 flex items-center justify-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin text-blue-700" />
+                        <span>Generating simple first-aid instructions...</span>
+                    </div>
+                ) : errorMessage ? (
+                    <p
+                        role="alert"
+                        className="my-auto rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900"
+                    >
+                        {errorMessage}
+                    </p>
+                ) : latestResult ? (
+                    <div className="my-auto flex flex-col gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4">
+                        <div className="flex items-center justify-between gap-3">
+                            <div className="text-sm text-blue-950">
+                                <p className="font-bold">
+                                    Simple instructions ready
+                                </p>
+                                <p className="text-xs text-blue-800">
+                                    {steps.length} step(s) prepared
+                                    {latestResult.source !== 'online'
+                                        ? ' (offline fallback)'
+                                        : ''}
+                                </p>
+                            </div>
+                            {onOpenInstructions && (
                                 <button
                                     type="button"
-                                    onClick={() => speakText(response)}
-                                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-200/70 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs font-medium transition"
+                                    onClick={onOpenInstructions}
+                                    className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-sm font-bold text-white hover:bg-blue-800 cursor-pointer"
+                                >
+                                    <ClipboardList className="h-4 w-4" />
+                                    View Instructions
+                                </button>
+                            )}
+                        </div>
+
+                        {steps.length > 0 && (
+                            <div className="pt-2 border-t border-blue-200/70 flex justify-end">
+                                <button
+                                    type="button"
+                                    onClick={handleSpeakGuide}
+                                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white hover:bg-blue-100 active:scale-95 text-blue-900 text-xs font-medium transition"
                                 >
                                     <Volume2 className="w-3.5 h-3.5 text-blue-700" />
                                     <span>Speak Response</span>
@@ -111,7 +187,8 @@ export default function PromptTest() {
                 ) : (
                     <div className="text-center px-6">
                         <p className="text-sm text-slate-400">
-                            Start a live voice session for hands-free first aid steps, or type your question below.
+                            Start a live voice session for hands-free first aid
+                            steps, or type your question below.
                         </p>
                     </div>
                 )}
@@ -131,7 +208,9 @@ export default function PromptTest() {
                     {isConnectingLive ? (
                         <>
                             <Loader2 className="w-4 h-4 animate-spin" />
-                            <span>{isLive ? "Stopping..." : "Connecting..."}</span>
+                            <span>
+                                {isLive ? 'Stopping...' : 'Connecting...'}
+                            </span>
                         </>
                     ) : isLive ? (
                         <>
@@ -147,7 +226,10 @@ export default function PromptTest() {
                 </button>
             </div>
 
-            <form onSubmit={handleTest} className="flex items-center gap-2 pt-2 border-t border-slate-100">
+            <form
+                onSubmit={handleTest}
+                className="flex items-center gap-2 pt-2 border-t border-slate-100"
+            >
                 <input
                     type="text"
                     value={prompt}

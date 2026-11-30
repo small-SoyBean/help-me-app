@@ -1,6 +1,6 @@
 import { initializeApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
-import { getAI, getGenerativeModel, getLiveGenerativeModel, type AudioConversationController, startAudioConversation, GoogleAIBackend, InferenceMode, ResponseModality } from "firebase/ai";
+import { getAI, getGenerativeModel, getLiveGenerativeModel, type AudioConversationController, type InlineDataPart, startAudioConversation, GoogleAIBackend, InferenceMode, ResponseModality } from "firebase/ai";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 import {
     MEDICAL_SYSTEM_INSTRUCTION,
@@ -12,6 +12,12 @@ import {
     parseMedicalGuideResponse,
 } from "./promptGenerator.ts";
 
+export type InferenceSource = "online" | "on-device" | "local_db" | "offline-fallback";
+
+export interface MedicalGuideResult {
+    guide: MedicalGuideResponse;
+    source: InferenceSource;
+}
 // Returns boolean depending on if the device has a network connection or not
 export function checkIsOnline(): boolean {
     return typeof navigator !== "undefined" ? navigator.onLine : true;
@@ -113,7 +119,7 @@ export function getHybridModel(online: boolean, tts = false) {
 }
 
 // Helper function for converting photo to usable AI part
-async function fileToGenerativePart(file: File | Blob) {
+async function fileToGenerativePart(file: File | Blob): Promise<InlineDataPart> {
     const base64EncodedDataPromise = new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onloadend = () => {
@@ -128,7 +134,7 @@ async function fileToGenerativePart(file: File | Blob) {
         type: "inlineData",
         inlineData: {
             data: await base64EncodedDataPromise,
-            mimeType: file.type
+            mimeType: file.type,
         },
     };
 }
@@ -169,14 +175,18 @@ export async function generateAIResponse(
     }
 }
 
-// Convenience wrapper that streams raw progress and resolves to the parsed JSON object
+// Convenience wrapper that streams raw progress and resolves to MedicalGuideResult
 export async function generateMedicalGuide(
     input: string | TriagePromptInput,
     onUpdate?: (text: string) => void,
-    online = true
-): Promise<MedicalGuideResponse> {
+    online: boolean = checkIsOnline()
+): Promise<MedicalGuideResult> {
     const fullText = await generateAIResponse(input, onUpdate, online);
-    return parseMedicalGuideResponse(fullText);
+    const guide = parseMedicalGuideResponse(fullText);
+    return {
+        guide,
+        source: online ? "online" : "on-device",
+    };
 }
 
 // Function to generate structured response given an image
@@ -204,7 +214,7 @@ export async function generateAIResponseFromImage(
 
         const imagePart = await fileToGenerativePart(imageFile);
 
-        const result = await model.generateContentStream([formattedPrompt, imagePart as any]);
+        const result = await model.generateContentStream([formattedPrompt, imagePart]);
 
         let fullText = "";
         for await (const chunk of result.stream) {
@@ -224,12 +234,16 @@ export async function generateMedicalGuideFromImage(
     imageFile: File | Blob,
     onUpdate?: (text: string) => void,
     online: boolean = checkIsOnline()
-): Promise<MedicalGuideResponse> {
+): Promise<MedicalGuideResult> {
     const fullText = await generateAIResponseFromImage(imageFile, onUpdate, online);
-    return parseMedicalGuideResponse(fullText);
+    const guide = parseMedicalGuideResponse(fullText);
+    return {
+        guide,
+        source: online ? "online" : "on-device",
+    };
 }
 
-// Live AI controls with duplicate-session guard and clean shutdown
+// Live ai stuff
 let conversationController: AudioConversationController | null = null;
 let activeLiveSession: Awaited<ReturnType<ReturnType<typeof getLiveGenerativeModel>["connect"]>> | null = null;
 

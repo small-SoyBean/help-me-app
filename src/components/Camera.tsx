@@ -1,10 +1,33 @@
 import { useState, useEffect, useRef } from 'react';
-import { generateAIResponseFromImage } from '../lib/firebase';
-import { Camera as CameraIcon, RefreshCw, RotateCcw, WifiOff, Loader2 } from 'lucide-react';
+import {
+    generateMedicalGuideFromImage,
+    type MedicalGuideResult,
+} from '../lib/firebase';
+import {
+    Camera as CameraIcon,
+    RefreshCw,
+    RotateCcw,
+    WifiOff,
+    Loader2,
+    ClipboardList,
+} from 'lucide-react';
 
-export default function Camera() {
-    const [isOnline, setIsOnline] = useState(typeof navigator !== "undefined" ? navigator.onLine : true);
-    const [response, setResponse] = useState("");
+interface CameraProps {
+    onGuideGenerated?: (result: MedicalGuideResult) => void;
+    onOpenInstructions?: () => void;
+}
+
+export default function Camera({
+                                   onGuideGenerated,
+                                   onOpenInstructions,
+                               }: CameraProps) {
+    const [isOnline, setIsOnline] = useState(
+        typeof navigator !== 'undefined' ? navigator.onLine : true
+    );
+    const [latestResult, setLatestResult] = useState<MedicalGuideResult | null>(
+        null
+    );
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [isPaused, setIsPaused] = useState(false);
     const [videoDevices, setVideoDevices] = useState<MediaDeviceInfo[]>([]);
@@ -18,12 +41,12 @@ export default function Camera() {
         const handleOnline = () => setIsOnline(true);
         const handleOffline = () => setIsOnline(false);
 
-        window.addEventListener("online", handleOnline);
-        window.addEventListener("offline", handleOffline);
+        window.addEventListener('online', handleOnline);
+        window.addEventListener('offline', handleOffline);
 
         return () => {
-            window.removeEventListener("online", handleOnline);
-            window.removeEventListener("offline", handleOffline);
+            window.removeEventListener('online', handleOnline);
+            window.removeEventListener('offline', handleOffline);
         };
     }, []);
 
@@ -32,20 +55,30 @@ export default function Camera() {
         let cancelled = false;
 
         const stopCamera = () => {
-            streamRef.current?.getTracks().forEach(track => track.stop());
+            streamRef.current?.getTracks().forEach((track) => track.stop());
             streamRef.current = null;
             if (videoRef.current) videoRef.current.srcObject = null;
         };
 
-        const openStream = async (constraints: MediaStreamConstraints): Promise<MediaStream> => {
+        const openStream = async (
+            constraints: MediaStreamConstraints
+        ): Promise<MediaStream> => {
             const maxAttempts = 3;
             for (let attempt = 1; ; attempt++) {
                 try {
-                    return await navigator.mediaDevices.getUserMedia(constraints);
+                    return await navigator.mediaDevices.getUserMedia(
+                        constraints
+                    );
                 } catch (err) {
                     const name = err instanceof DOMException ? err.name : '';
-                    if (name === 'NotReadableError' && attempt < maxAttempts && !cancelled) {
-                        await new Promise(resolve => setTimeout(resolve, 300 * attempt));
+                    if (
+                        name === 'NotReadableError' &&
+                        attempt < maxAttempts &&
+                        !cancelled
+                    ) {
+                        await new Promise((resolve) =>
+                            setTimeout(resolve, 300 * attempt)
+                        );
                         if (cancelled) throw err;
                         continue;
                     }
@@ -63,7 +96,7 @@ export default function Camera() {
                 const stream = await openStream(constraints);
 
                 if (cancelled) {
-                    stream.getTracks().forEach(track => track.stop());
+                    stream.getTracks().forEach((track) => track.stop());
                     return;
                 }
 
@@ -73,27 +106,44 @@ export default function Camera() {
                     await videoRef.current.play().catch(() => {});
                 }
 
-                setResponse("");
+                setLatestResult(null);
+                setErrorMessage(null);
                 setIsPaused(false);
 
                 const devices = await navigator.mediaDevices.enumerateDevices();
                 if (!cancelled) {
-                    setVideoDevices(devices.filter(d => d.kind === 'videoinput'));
+                    setVideoDevices(
+                        devices.filter((d) => d.kind === 'videoinput')
+                    );
                 }
             } catch (error) {
                 if (cancelled) return;
                 const err = error as { name?: string; message?: string };
                 const name = err?.name ?? 'Unknown';
-                console.error("Error accessing camera:", name, err?.message, error);
+                console.error(
+                    'Error accessing camera:',
+                    name,
+                    err?.message,
+                    error
+                );
 
                 if (name === 'NotReadableError') {
-                    setResponse("The camera is in use by another app or tab. Close anything else using it and try again.");
+                    setErrorMessage(
+                        'The camera is in use by another app or tab. Close anything else using it and try again.'
+                    );
                 } else if (name === 'NotAllowedError') {
-                    setResponse("Camera permission was denied. Please allow access in your browser settings.");
-                } else if (name === 'NotFoundError' || name === 'OverconstrainedError') {
-                    setResponse("No matching camera was found.");
+                    setErrorMessage(
+                        'Camera permission was denied. Please allow access in your browser settings.'
+                    );
+                } else if (
+                    name === 'NotFoundError' ||
+                    name === 'OverconstrainedError'
+                ) {
+                    setErrorMessage('No matching camera was found.');
                 } else {
-                    setResponse(`Error accessing the camera (${name}: ${err?.message ?? 'no details'}).`);
+                    setErrorMessage(
+                        `Error accessing the camera (${name}: ${err?.message ?? 'no details'}).`
+                    );
                 }
             }
         };
@@ -107,7 +157,7 @@ export default function Camera() {
     }, [isOnline, activeDeviceId]);
 
     const handleTakeAndSendPhoto = async () => {
-        if (!videoRef.current || !canvasRef.current) return;
+        if (!videoRef.current || !canvasRef.current || loading) return;
 
         const video = videoRef.current;
         const canvas = canvasRef.current;
@@ -122,26 +172,34 @@ export default function Camera() {
         video.pause();
         setIsPaused(true);
 
-        canvas.toBlob(async (blob) => {
-            if (!blob) {
-                setResponse("Failed to capture image.");
-                return;
-            }
+        canvas.toBlob(
+            async (blob) => {
+                if (!blob) {
+                    setErrorMessage('Failed to capture image.');
+                    return;
+                }
 
-            setLoading(true);
-            setResponse("");
+                setLoading(true);
+                setLatestResult(null);
+                setErrorMessage(null);
 
-            try {
-                await generateAIResponseFromImage(blob, (currentText) => {
-                    setResponse(currentText);
-                });
-            } catch (error) {
-                console.error("Error analyzing image:", error);
-                setResponse("Error generating response. Check the console.");
-            } finally {
-                setLoading(false);
-            }
-        }, 'image/jpeg', 0.8);
+                try {
+                    const result = await generateMedicalGuideFromImage(blob);
+                    setLatestResult(result);
+                    onGuideGenerated?.(result);
+                    onOpenInstructions?.();
+                } catch (error) {
+                    console.error('Error analyzing image:', error);
+                    setErrorMessage(
+                        'Unable to generate instructions from this photo right now. Please try again.'
+                    );
+                } finally {
+                    setLoading(false);
+                }
+            },
+            'image/jpeg',
+            0.8
+        );
     };
 
     const handleSwapCamera = () => {
@@ -149,21 +207,27 @@ export default function Camera() {
 
         let currentId = activeDeviceId;
         if (!currentId && streamRef.current) {
-            currentId = streamRef.current.getVideoTracks()[0]?.getSettings().deviceId ?? null;
+            currentId =
+                streamRef.current.getVideoTracks()[0]?.getSettings().deviceId ??
+                null;
         }
 
-        const currentIndex = videoDevices.findIndex(d => d.deviceId === currentId);
+        const currentIndex = videoDevices.findIndex(
+            (d) => d.deviceId === currentId
+        );
         const nextIndex = (currentIndex + 1) % videoDevices.length;
 
         setActiveDeviceId(videoDevices[nextIndex].deviceId);
-        setResponse("");
+        setLatestResult(null);
+        setErrorMessage(null);
     };
 
     const handleResumeCamera = () => {
         if (videoRef.current) {
             videoRef.current.play();
             setIsPaused(false);
-            setResponse("");
+            setLatestResult(null);
+            setErrorMessage(null);
         }
     };
 
@@ -173,13 +237,18 @@ export default function Camera() {
                 <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center text-red-500">
                     <WifiOff className="w-6 h-6" />
                 </div>
-                <p className="text-sm font-semibold text-slate-800">Offline Mode</p>
+                <p className="text-sm font-semibold text-slate-800">
+                    Offline Mode
+                </p>
                 <p className="text-xs text-slate-500 max-w-xs">
-                    Camera injury analysis requires an active network connection. Use the Body tab for offline first aid steps.
+                    Camera injury analysis requires an active network
+                    connection. Use the Body tab for offline first aid steps.
                 </p>
             </div>
         );
     }
+
+    const steps = latestResult?.guide?.steps ?? [];
 
     return (
         <div className="flex flex-col h-full bg-white text-slate-900 px-4 pt-4 pb-4">
@@ -189,9 +258,13 @@ export default function Camera() {
                 </span>
             </div>
 
-            <div className={`relative w-full bg-slate-950 rounded-3xl overflow-hidden flex items-center justify-center transition-all ${
-                response || loading ? 'h-56 shrink-0' : 'flex-1'
-            }`}>
+            <div
+                className={`relative w-full bg-slate-950 rounded-3xl overflow-hidden flex items-center justify-center transition-all ${
+                    latestResult || loading || errorMessage
+                        ? 'h-56 shrink-0'
+                        : 'flex-1'
+                }`}
+            >
                 <video
                     ref={videoRef}
                     autoPlay
@@ -209,20 +282,44 @@ export default function Camera() {
 
             <canvas ref={canvasRef} className="hidden" />
 
-            {(response || loading) && (
-                <div className="flex-1 overflow-y-auto mt-3 p-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">
-                    {loading && !response ? (
-                        <span className="flex items-center gap-2 text-slate-500">
-                            <Loader2 className="w-4 h-4 animate-spin text-blue-700" />
-                            Analyzing injury photo...
-                        </span>
-                    ) : (
-                        response
+            {loading && (
+                <div className="mt-3 p-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm text-slate-500 flex items-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin text-blue-700" />
+                    <span>Analyzing injury photo...</span>
+                </div>
+            )}
+
+            {errorMessage && (
+                <p
+                    role="alert"
+                    className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900"
+                >
+                    {errorMessage}
+                </p>
+            )}
+
+            {latestResult && !loading && (
+                <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3.5">
+                    <div className="text-sm text-blue-950">
+                        <p className="font-bold">Simple instructions ready</p>
+                        <p className="text-xs text-blue-800">
+                            {steps.length} step(s) prepared
+                        </p>
+                    </div>
+                    {onOpenInstructions && (
+                        <button
+                            type="button"
+                            onClick={onOpenInstructions}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-sm font-bold text-white hover:bg-blue-800 cursor-pointer"
+                        >
+                            <ClipboardList className="h-4 w-4" />
+                            View Instructions
+                        </button>
                     )}
                 </div>
             )}
 
-            <div className="pt-4 pb-1 flex items-center justify-center">
+            <div className="mt-auto pt-4 pb-1 flex items-center justify-center">
                 {!isPaused ? (
                     <div className="relative w-full flex items-center justify-center">
                         <button

@@ -21,9 +21,9 @@ interface BodyProps {
 }
 
 export default function Body({
-    onGuideGenerated,
-    onOpenInstructions,
-}: BodyProps) {
+                                 onGuideGenerated,
+                                 onOpenInstructions,
+                             }: BodyProps) {
     const [selectedPart, setSelectedPart] = useState<BodyPartId | null>(null);
     const [selectedInjury, setSelectedInjury] = useState<InjuryType | null>(null);
     const [latestResult, setLatestResult] = useState<MedicalGuideResult | null>(
@@ -54,7 +54,7 @@ export default function Body({
     const subparts = selectedPart ? getSubpartsForBodyPart(selectedPart) : [];
 
     const handleSelectInjury = async (injury: InjuryType) => {
-        if (!selectedPart) return;
+        if (!selectedPart || isLoading) return;
 
         setSelectedInjury(injury);
         setIsLoading(true);
@@ -77,6 +77,8 @@ export default function Body({
             setIsLoading(false);
         }
     };
+
+    const steps = latestResult?.guide?.steps ?? [];
 
     return (
         <div className="flex flex-col w-full h-full overflow-y-auto px-5 py-4 gap-5 bg-white">
@@ -115,24 +117,44 @@ export default function Body({
                 )}
 
                 {latestResult && (
-                    <div className="flex items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3.5">
-                        <div className="text-sm text-blue-950">
-                            <p className="font-bold">Simple instructions ready</p>
-                            <p className="text-xs text-blue-800">
-                                {latestResult.guide.steps.length} step(s) prepared
-                                {latestResult.source !== "online"
-                                    ? " (offline fallback)"
-                                    : ""}
-                            </p>
+                    <div className="flex flex-col gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3.5">
+                        <div className="flex items-center justify-between gap-3">
+                            <div className="text-sm text-blue-950">
+                                <p className="font-bold">Simple instructions ready</p>
+                                <p className="text-xs text-blue-800">
+                                    {steps.length} step(s) prepared
+                                    {latestResult.source !== "online"
+                                        ? " (offline fallback)"
+                                        : ""}
+                                </p>
+                            </div>
+                            {onOpenInstructions && (
+                                <button
+                                    type="button"
+                                    onClick={onOpenInstructions}
+                                    className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-sm font-bold text-white hover:bg-blue-800 cursor-pointer"
+                                >
+                                    <ClipboardList className="h-4 w-4" />
+                                    View Instructions
+                                </button>
+                            )}
                         </div>
-                        <button
-                            type="button"
-                            onClick={onOpenInstructions}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-sm font-bold text-white hover:bg-blue-800 cursor-pointer"
-                        >
-                            <ClipboardList className="h-4 w-4" />
-                            View Instructions
-                        </button>
+
+                        {/* Inline step preview so instructions are immediately visible */}
+                        {steps.length > 0 && (
+                            <ol className="list-decimal list-inside space-y-1.5 pt-2 border-t border-blue-200/70 text-xs text-blue-950">
+                                {steps.map((step, index) => (
+                                    <li key={index} className="leading-relaxed">
+                                        {typeof step === "string"
+                                            ? step
+                                            : (step as { instruction?: string; text?: string })
+                                                .instruction ??
+                                            (step as { text?: string }).text ??
+                                            JSON.stringify(step)}
+                                    </li>
+                                ))}
+                            </ol>
+                        )}
                     </div>
                 )}
             </div>
