@@ -11,7 +11,7 @@ export default function Voice({
     onOpenInstructions,
 }: VoiceProps) {
     return (
-        <div className="flex flex-row w-full h-full justify-center items-center overflow-y-auto bg-gray-200">
+        <div className="w-full h-full bg-white">
             <TestComponent
                 onGuideGenerated={onGuideGenerated}
                 onOpenInstructions={onOpenInstructions}

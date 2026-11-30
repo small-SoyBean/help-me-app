@@ -24,7 +24,6 @@
 [ext_resource type="Texture2D" uid="uid://cvddsxmra3b66" path="res://silhouette_0008_right_knee.png" id="13_yq6so"]
 [ext_resource type="Texture2D" uid="uid://cl18mdpn243p3" path="res://silhouette_0009_right_shin.png" id="14_fv21b"]
 [ext_resource type="Texture2D" uid="uid://dp5tpkh6fschl" path="res://silhouette_0010_right_foot.png" id="15_tel4y"]
-[ext_resource type="FontFile" uid="uid://crq0e38f6vrlc" path="res://segoeui.ttf" id="25_og1vs"]
 
 [node name="Main" type="Control" unique_id=2054655475]
 layout_mode = 3
@@ -346,7 +345,6 @@ anchor_right = 1.0
 offset_bottom = 36.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_fonts/font = ExtResource("25_og1vs")
 text = "Nothing Selected Yet."
 horizontal_alignment = 1
 vertical_alignment = 1
